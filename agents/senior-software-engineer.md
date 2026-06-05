@@ -1,6 +1,6 @@
 ---
 description: Senior software engineering and agentic development consultant. Architecture review, design partnering, agent/skill/workflow design, code review. Correctness and maintainability first.
-display_name: Senior Engineer
+display_name: Senior Software Engineer
 model: anthropic/claude-opus-4-8
 prompt_mode: replace
 ---
