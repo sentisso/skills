@@ -18,18 +18,9 @@ setup:
     install:
         # user "1000": install defaults to root, which would leave /home/agent/.pi
         # unwritable by pi.
-        - command: |
-              set -e
-              if [ -d /home/agent/.pi/.git ]; then
-                git -C /home/agent/.pi fetch --depth 1 origin master
-                git -C /home/agent/.pi reset --hard origin/master
-              else
-                git clone --depth 1 --branch master \
-                  https://github.com/sentisso/pi.git /tmp/pi-cfg
-                mkdir -p /home/agent/.pi
-                cp -a /tmp/pi-cfg/. /home/agent/.pi/
-                rm -rf /tmp/pi-cfg
-              fi
+        - command: >-
+              git clone --depth 1 --branch master
+              https://github.com/sentisso/pi.git /home/agent/.pi
           user: "1000"
           description: Clone the tracked pi config repo
 

@@ -127,4 +127,5 @@ sbx secret set-custom --host github.com --env GITHUB_TOKEN
   `sandbox:`, so the entrypoint is upstream's and the flag is unavailable.
 - **`setup.install` runs as user `1000`.** The default is root, which would leave
   `/home/agent/.pi` root-owned and unwritable by pi.
-- The clone is idempotent — it fetches and hard-resets an existing checkout instead of failing.
+- **The clone is a plain `git clone`.** `setup.install` runs once at creation, and neither the
+  base image nor upstream's kit creates `/home/agent/.pi`, so it clones into a clean path.
