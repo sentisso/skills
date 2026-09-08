@@ -9,7 +9,7 @@ permissions:
     network:
         allow:
             - github.com:443
-            - dev.azure.com:443
+            - "**.dev.azure.com:443"
             # to keep model catalog refresh working
             - pi.dev:443
             # api.anthropic.com, registry.npmjs.org and platform.claude.com are already allowed by the base pi kit.
