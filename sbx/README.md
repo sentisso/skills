@@ -55,7 +55,21 @@ Constraints:
 
 - No `sandbox:` block, so no entrypoint flags and no custom image.
 - `agentInstructions` takes `content` only.
-- `requires: {agent: <name>}` pins the base agent. Composing onto another agent fails.
+- `requires: {agent: <name>}` pins the base agent; composing onto another agent fails. It is
+  optional — omit it and the mixin composes onto any agent.
+
+Extra capability for one project belongs in a **project-local mixin** in that repo, not in
+these kits — `<project>/.sbx/<name>/spec.yaml`, `kind: mixin`, no `requires:`, composed
+alongside ours because `--kit` is repeatable:
+
+```bash
+pi-sbx --kit ./.sbx/net/                  # ours allows A, the project's also allows B
+sbx kit add pi-<project> ./.sbx/net/      # or widen an existing sandbox, no full recreate
+```
+
+`permissions.network.allow` merges additively across composed kits (deny still wins), and a
+mixin declaring only `permissions`/`environment.variables`/`setup.install` is one `sbx kit add`
+accepts. Details in sbx-README §6.
 
 ### Both shapes
 
