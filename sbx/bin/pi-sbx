@@ -1,0 +1,24 @@
+#!/usr/bin/env python3
+"""Start the sandboxed pi agent (upstream pi sandbox kit + our ../pi mixin).
+
+The workspace defaults to the current directory, and an existing sandbox for it
+is re-attached to. Arguments go to `sbx run` verbatim:
+
+    pi-sbx ~/other-project        # explicit workspace
+    pi-sbx . ~/docs:ro            # extra read-only workspace
+    pi-sbx --name pi-review       # second sandbox for the same workspace
+    pi-sbx -- "fix the build"     # args after -- go to pi
+"""
+
+import os
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from sbx_launch import KITS_DIR, run  # noqa: E402
+
+BASE_KIT = os.environ.get("PI_BASE_KIT", "docker.io/sbx/pi-kit:latest")
+
+# Upstream sandbox kit as the positional agent reference, our mixin via --kit.
+run("pi", [BASE_KIT, "--kit", str(KITS_DIR / "pi")], sys.argv[1:])

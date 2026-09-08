@@ -8,6 +8,7 @@ Kits in this folder substitute the global agent configs that would otherwise liv
 - pi: `pi/`
 
 Division of documentation:
+
 - **[../../sbx-README.md](../../sbx-README.md)** — general Docker Sandboxes documentation:
   docs snapshot plus our findings, corrections and empirically verified gotchas. Check its
   §8 before fighting any weird sandbox behavior.
@@ -75,13 +76,18 @@ if it does not, we build the agent ourselves.
 ```bash
 sbx run <kit-dir>                            # create (kind: sandbox)
 sbx run <upstream-kit-ref> --kit <kit-dir>   # create (kind: mixin)
-sbx run --name <sandbox>                     # re-attach
+sbx run --name <sandbox>                     # re-attach (kit args are refused here)
 ```
 
 The **sandbox kit is the positional argument**; `--kit` takes mixins only. Passing a sandbox
 kit through `--kit` still works but is deprecated and warns. The sandbox name defaults to
-`<agent>-<workdir basename>`, and a second run in the same workspace prompts to reuse the
-existing sandbox or create a new one (`--new` skips the prompt).
+`<agent>-<workdir basename>`.
+
+**A kit applies only at creation, so create and re-attach are different commands.** Locally,
+a second create for the same workspace is an error, not a prompt (`sandbox '<name>' already
+exists…`; the reuse prompt is `--cloud`-only, as is `--new`). Re-attach with
+`sbx run --name <sandbox>` and no kit argument, or pass `--name <other>` to create a second
+sandbox for the same workspace. The launchers pick the right form automatically.
 
 **Change a kit** — a kit applies only at sandbox creation:
 
@@ -109,10 +115,10 @@ current working directory. The folder is on `PATH`:
 
 ```bash
 cd ~/my-project
-pi-sbx                        # sandboxed pi, workspace = cwd
+pi-sbx                        # sandboxed pi, workspace = cwd (creates or re-attaches)
 claude-sbx                    # sandboxed Claude Code, workspace = cwd
-pi-sbx --new                  # skip the reuse-existing-sandbox prompt
 claude-sbx . ~/docs:ro        # extra read-only workspace
+pi-sbx --name pi-review       # second sandbox for the same workspace
 pi-sbx -- "fix the build"     # args after -- go to the agent
 ```
 
@@ -120,8 +126,22 @@ Each script resolves its kit relative to its own location (symlink-safe) and for
 argument to `sbx run` verbatim, so all `sbx run` flags remain available. `pi-sbx` takes the
 upstream base kit from `$PI_BASE_KIT` (default `docker.io/sbx/pi-kit:latest`).
 
+**Create vs. re-attach is handled for you.** Before building the create command, a launcher
+looks up the target workspace (first positional argument, else cwd) in `sbx ls --json`; if a
+sandbox with that agent already owns it, the launcher re-attaches with
+`sbx run --name <sandbox>` and drops the kit and workspace positionals, which that form
+refuses. It says so on stderr. Passing `--name`, `--new` or `--cloud` turns the lookup off and
+hands the arguments straight to `sbx run`.
+
+The shared logic lives in [`_sbx-common.sh`](bin/_sbx-common.sh) (sourced, not executable);
+its `_SBX_VALUE_FLAGS` list is what keeps a flag value like `--env-file ./env` from being read
+as a workspace path — extend it when `sbx run` gains a value-taking flag.
+
 **Add a launcher when you add a kit** — copy the closest existing one, keep the
-`<agent>-sbx` name, `chmod +x`.
+`<agent>-sbx` name, source `_sbx-common.sh` and call
+`sbx_exec_reattach_if_exists <sandbox-agent-name>` before the create command, `chmod +x`.
+The agent name is the kit's `name` for `kind: sandbox` (`claude-sbx`) and `requires.agent`
+for a mixin (`pi`) — it is the `AGENT` column in `sbx ls`.
 
 ## Hints
 

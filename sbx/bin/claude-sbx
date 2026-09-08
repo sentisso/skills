@@ -1,0 +1,21 @@
+#!/usr/bin/env python3
+"""Start the sandboxed Claude Code agent (kit: ../claude, agent `claude-sbx`).
+
+The workspace defaults to the current directory, and an existing sandbox for it
+is re-attached to. Arguments go to `sbx run` verbatim:
+
+    claude-sbx ~/other-project        # explicit workspace
+    claude-sbx . ~/docs:ro            # extra read-only workspace
+    claude-sbx --name claude-review   # second sandbox for the same workspace
+    claude-sbx -- --model opus        # args after -- go to Claude Code
+"""
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from sbx_launch import KITS_DIR, run  # noqa: E402
+
+# The sandbox kit goes in as the positional agent reference; --kit is for mixins only.
+run("claude-sbx", [str(KITS_DIR / "claude")], sys.argv[1:])
