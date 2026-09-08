@@ -1,27 +1,27 @@
-# Sandbox kits — our setup
+# Sandbox kits
 
-Kits in this folder substitute the global agent configs that would otherwise live in `~/`
-(sandboxes do not inherit host dotfiles). Every project reuses them:
-`sbx run <agent> --kit <kit-dir>`. One kit per agent:
+Sandboxes do not inherit host dotfiles, so the kits in this folder carry the agent
+configuration that would otherwise live in `~/`. Every project reuses them. One kit per agent:
 
-- Claude code: `claude/`
-- pi: `pi/`
+| Agent | Kit | Shape |
+| --- | --- | --- |
+| Claude Code | `claude/` | `kind: sandbox` |
+| pi | `pi/` | `kind: mixin` over `docker.io/sbx/pi-kit:latest` |
 
-Division of documentation:
+Related documentation:
 
-- **[../../sbx-README.md](../../sbx-README.md)** — general Docker Sandboxes documentation:
-  docs snapshot plus our findings, corrections and empirically verified gotchas. Check its
-  §8 before fighting any weird sandbox behavior.
-- **this file** — our kit setup common to all agents: conventions, recurring workflows, hints.
-- **`<kit>/README.md`** — the agent-specific setup.
+- [`../../sbx-README.md`](../../sbx-README.md) — Docker Sandboxes reference with our
+  corrections and verified gotchas. Read §8 before debugging odd sandbox behaviour.
+- `<kit>/README.md` — the agent-specific setup.
+- this file — conventions and workflows shared by both kits.
 
-## Conventions
+## Kit shapes
 
-A kit takes one of two shapes. **Which one depends on whether an upstream sandbox kit exists
-for the agent** — if it does, we layer on it and let it own the image, entrypoint and auth;
-if it does not, we build the agent ourselves.
+The shape follows from whether an upstream sandbox kit exists for the agent. With one, layer a
+mixin on top and let upstream own the image, entrypoint and auth. Without one, build the agent
+as a custom `kind: sandbox` kit.
 
-**`kind: sandbox` — a custom agent, when no upstream kit exists** (`claude/`):
+### `kind: sandbox`
 
 ```
 <kit>/
@@ -31,76 +31,79 @@ if it does not, we build the agent ourselves.
 └── files/home/        # static dotfiles injected into /home/agent/
 ```
 
-- **Why custom agents:** static agent config in `files/home/` survives creation — for
-  built-in agents the runtime re-seeds settings over kit files (sbx-README §8). The price:
-  each kit redeclares its auth wiring, carries the onboarding keys the seed would have
-  provided, and sticks to API-key auth (OAuth-via-proxy unverified for custom agents).
+Static config in `files/home/` survives creation. For built-in agents the runtime re-seeds
+settings over kit files instead (sbx-README §8). The cost of a custom agent: the kit declares
+its own auth wiring, carries the onboarding keys the seed would have provided, and uses
+API-key auth. OAuth through the proxy is unverified for custom agents.
 
-**`kind: mixin` — a thin config layer over an upstream kit, when one exists** (`pi/`, over
-`docker.io/sbx/pi-kit:latest`):
+### `kind: mixin`
 
 ```
 <kit>/
 ├── spec.yaml          # requires.agent + permissions + setup; no `sandbox:` block
-└── files/home/        # optional; pi/ ships none — it clones its config instead
+└── files/home/        # optional; pi/ ships none and clones its config instead
 ```
 
-- **Why a mixin:** upstream owns the image, entrypoint and auth wiring, so the agent and its
-  auth stay current with no action from us, and proxy-managed OAuth works out of the box.
-  Run it with two `--kit` flags — the upstream sandbox kit, then our mixin.
-- **Duplicate nothing from the base kit.** Deny wins across composed kits, and a credential
-  declared in both raises a "defined in both" error.
-- Constraints: no `sandbox:` block (so no entrypoint flags, no custom image),
-  `agentInstructions` is `content`-only, and `requires: {agent: <name>}` pins the base agent
-  — composing onto another is a composition error.
+Upstream owns the image, entrypoint and auth wiring, so the agent and its auth stay current
+without our action, and proxy-managed OAuth works. Run it with two kit references, the
+upstream sandbox kit and then our mixin.
 
-**Both shapes:**
+Declare nothing the base kit already declares. Deny wins across composed kits, and a
+credential declared in both raises a "defined in both" error.
 
-- **Template vs. kit split:** environment tooling (compilers, version managers, PATH fixes)
-  is baked into `template/Dockerfile`; configuration and anything the agent binary manages
-  itself (plugins) lives in the kit.
+Constraints:
+
+- No `sandbox:` block, so no entrypoint flags and no custom image.
+- `agentInstructions` takes `content` only.
+- `requires: {agent: <name>}` pins the base agent. Composing onto another agent fails.
+
+### Both shapes
+
+- **Template against kit:** environment tooling such as compilers, version managers and PATH
+  fixes belongs in `template/Dockerfile`. Configuration and anything the agent binary manages
+  itself, such as plugins, belongs in the kit.
 - **Naming:** custom images are `<agent>-sbx-base:vN`, referenced fully qualified in
-  `spec.yaml` (`docker.io/library/…` — the store normalizes names). A mixin has no image
-  of its own; its `name` is `<agent>-config`.
-- **Startup commands:** always-safe/idempotent ones first — a failing startup command aborts
-  the rest (sbx-README §8).
-- **Schema version:** `claude/` is on kit spec v1, which still loads through the legacy
-  path. New kits are written on v2 — the loader forks on `schemaVersion` and a v2 spec
-  rejects v1 field names at decode, so a kit stays wholly on one grammar. Rename map in
-  sbx-README §6.
+  `spec.yaml` as `docker.io/library/…` because the store normalizes names. A mixin has no
+  image and its `name` is `<agent>-config`.
+- **Startup commands:** put the always-safe, idempotent ones first. A failing startup command
+  aborts the rest (sbx-README §8).
+- **Schema version:** `claude/` is on kit spec v1 and loads through the legacy path. Write new
+  kits on v2. The loader forks on `schemaVersion` and a v2 spec rejects v1 field names at
+  decode, so a kit stays wholly on one grammar. Rename map in sbx-README §6.
 
-## Recurring workflows
+## Running a kit
 
-**Run / re-attach** — use the launchers in [`bin/`](bin/) (see below); the long form is:
+Use the launchers in [`bin/`](bin/). The long forms:
 
 ```bash
 sbx run <kit-dir>                            # create (kind: sandbox)
 sbx run <upstream-kit-ref> --kit <kit-dir>   # create (kind: mixin)
-sbx run --name <sandbox>                     # re-attach (kit args are refused here)
+sbx run --name <sandbox>                     # re-attach, without kit arguments
 ```
 
-The **sandbox kit is the positional argument**; `--kit` takes mixins only. Passing a sandbox
-kit through `--kit` still works but is deprecated and warns. The sandbox name defaults to
+The sandbox kit is the positional argument and `--kit` takes mixins only. A sandbox kit passed
+through `--kit` still works and warns that it is deprecated. The sandbox name defaults to
 `<agent>-<workdir basename>`.
 
-**A kit applies only at creation, so create and re-attach are different commands.** Locally,
-a second create for the same workspace is an error, not a prompt (`sandbox '<name>' already
-exists…`; the reuse prompt is `--cloud`-only, as is `--new`). Re-attach with
-`sbx run --name <sandbox>` and no kit argument, or pass `--name <other>` to create a second
-sandbox for the same workspace. The launchers pick the right form automatically.
+One sandbox per agent per workspace. A second create fails with `sandbox '<name>' already
+exists…`, since the reuse prompt and `--new` are `--cloud`-only. Re-attach by name, or pass
+`--name <other>` to get a second sandbox for the workspace.
 
-**Change a kit** — a kit applies only at sandbox creation:
+## Changing a kit or template
+
+A kit applies at sandbox creation, so a changed kit reaches a sandbox only through
+`sbx rm`:
 
 ```bash
 sbx kit validate <kit-dir>       # authoritative; expect the known v1-auth warnings for claude/
 sbx rm <sandbox> && sbx run <kit-dir>
 ```
 
-`sbx kit add` is not a shortcut here: it rejects any kit declaring static files,
-`setup.startup` or `setup.files` — which both of ours do. Recreate.
+`sbx kit add` is no shortcut. It rejects any kit declaring static files, `setup.startup` or
+`setup.files`, which both of ours do.
 
-**Change a template** — rebuild and re-load, then recreate the sandbox. Loaded templates are
-per-machine: repeat on every host, and after base-image updates:
+Loaded templates are per-machine. Rebuild and re-load on every host, and after base-image
+updates, then recreate the sandbox:
 
 ```bash
 docker build -t <agent>-sbx-base:vN <kit-dir>/template/
@@ -108,53 +111,57 @@ docker save <agent>-sbx-base:vN -o /tmp/t.tar
 sbx template load /tmp/t.tar && rm /tmp/t.tar
 ```
 
-## Launchers (`bin/`)
+## Launchers
 
-`bin/` holds one executable per agent, `<agent>-sbx`, that starts that agent sandboxed in the
-current working directory. The folder is on `PATH`:
+`bin/` is on `PATH` and holds one executable per agent, `<agent>-sbx`, which starts that agent
+sandboxed in the current directory:
 
 ```bash
 cd ~/my-project
-pi-sbx                        # sandboxed pi, workspace = cwd (creates or re-attaches)
+pi-sbx                        # sandboxed pi, workspace = cwd
 claude-sbx                    # sandboxed Claude Code, workspace = cwd
 claude-sbx . ~/docs:ro        # extra read-only workspace
 pi-sbx --name pi-review       # second sandbox for the same workspace
 pi-sbx -- "fix the build"     # args after -- go to the agent
 ```
 
-Each script resolves its kit relative to its own location (symlink-safe) and forwards every
-argument to `sbx run` verbatim, so all `sbx run` flags remain available. `pi-sbx` takes the
-upstream base kit from `$PI_BASE_KIT` (default `docker.io/sbx/pi-kit:latest`).
+Each launcher resolves its kit from its own location through symlinks and forwards its
+arguments to `sbx run`, so every `sbx run` flag stays available. `pi-sbx` reads the upstream
+base kit from `$PI_BASE_KIT`, default `docker.io/sbx/pi-kit:latest`.
 
-**Create vs. re-attach is handled for you.** Before building the create command, a launcher
-looks up the target workspace (first positional argument, else cwd) in `sbx ls --json`; if a
-sandbox with that agent already owns it, the launcher re-attaches with
-`sbx run --name <sandbox>` and drops the kit and workspace positionals, which that form
-refuses. It says so on stderr. Passing `--name`, `--new` or `--cloud` turns the lookup off and
-hands the arguments straight to `sbx run`.
+A launcher chooses between creating and re-attaching. It resolves the target workspace, the
+first positional argument or else the current directory, and looks it up in `sbx ls --json`.
+When a sandbox of that agent owns the workspace, the launcher runs `sbx run --name <sandbox>`
+without the kit and workspace arguments that this form refuses, and says so on stderr.
+`--name`, `--new` and `--cloud` skip the lookup.
 
-The launchers are Python (stdlib only) and each is a docstring plus one call. The shared logic
-is [`sbx_launch.py`](sbx_launch.py) with the check in
-[`test_sbx_launch.py`](test_sbx_launch.py) (`./test_sbx_launch.py`, a traceback means
-failure) — both sit one level up because everything in `bin/` is on `PATH`.
+The launchers are Python on the standard library, each a docstring and one `run()` call. The
+shared logic and its check live outside `bin/`, which is on `PATH`. Run the check with
+`./test_sbx_launch.py`, where a traceback means failure.
 
-Its `VALUE_FLAGS` set is what keeps a flag value like `--env-file ./env` from being read as a
-workspace path: `sbx run` flags we do not own are opaque, so their arity has to be listed.
-Extend it when `sbx run` gains a value-taking flag. (`argparse` cannot replace this — it
-guesses the arity of unknown flags wrong, eats the `--` separator, and loses argument order.)
+`VALUE_FLAGS` in `sbx_launch.py` records which `sbx run` flags take a separate value, which is
+what keeps a value like `--env-file ./env` from being read as a workspace path. Extend it when
+`sbx run` gains a value-taking flag. `argparse` cannot do this job: it guesses the arity of
+unknown flags, consumes the `--` separator and loses argument order.
 
-**Add a launcher when you add a kit** — copy the closest existing one, keep the
-`<agent>-sbx` name, `chmod +x`, and pass the sandbox agent name plus the creation arguments
-to `run()`. The agent name is the kit's `name` for `kind: sandbox` (`claude-sbx`) and
-`requires.agent` for a mixin (`pi`) — it is the `AGENT` column in `sbx ls`.
+**Add a launcher when you add a kit.** Copy the closest existing one, keep the `<agent>-sbx`
+name, `chmod +x` it, and pass the agent name and the creation arguments to `run()`. The agent
+name is the kit's `name` for `kind: sandbox` and `requires.agent` for a mixin, and it is the
+AGENT column in `sbx ls`.
 
-## Hints
+Files:
 
-- Debug loop: install/startup output is not retained — `sbx rm` + `sbx run` to iterate,
-  `sbx policy log` for blocked/auth-injected requests, `sbx exec <sandbox> -- <cmd>` for
-  live state.
-- New network hosts: plain-download hosts go in the network allow-list only, never in
-  credential injection (`serviceDomains` in v1, `credentials[].apiKey.inject` in v2) —
-  auth headers on a request that should not carry them corrupt downloads (sbx-README §8).
-- Early Access: schema moves between releases — trust `sbx kit validate` /
+- [`bin/pi-sbx`](bin/pi-sbx), [`bin/claude-sbx`](bin/claude-sbx) — the launchers.
+- [`sbx_launch.py`](sbx_launch.py) — workspace lookup, argument split, command construction.
+- [`test_sbx_launch.py`](test_sbx_launch.py) — assert-based check for that module.
+
+## Debugging
+
+- Install and startup output is not retained. Iterate with `sbx rm` and `sbx run`, read
+  `sbx policy log` for blocked and auth-injected requests, and inspect live state with
+  `sbx exec <sandbox> -- <cmd>`.
+- Plain-download hosts belong in the network allow-list only, never in credential injection
+  (`serviceDomains` in v1, `credentials[].apiKey.inject` in v2). Auth headers on a request
+  that should not carry them corrupt downloads (sbx-README §8).
+- The Early Access schema moves between releases. Trust `sbx kit validate` and
   `sbx kit inspect --json` over any written docs, then update sbx-README.md and this file.
