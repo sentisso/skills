@@ -133,15 +133,20 @@ sandbox with that agent already owns it, the launcher re-attaches with
 refuses. It says so on stderr. Passing `--name`, `--new` or `--cloud` turns the lookup off and
 hands the arguments straight to `sbx run`.
 
-The shared logic lives in [`_sbx-common.sh`](bin/_sbx-common.sh) (sourced, not executable);
-its `_SBX_VALUE_FLAGS` list is what keeps a flag value like `--env-file ./env` from being read
-as a workspace path — extend it when `sbx run` gains a value-taking flag.
+The launchers are Python (stdlib only) and each is a docstring plus one call. The shared logic
+is [`sbx_launch.py`](sbx_launch.py) with the check in
+[`test_sbx_launch.py`](test_sbx_launch.py) (`./test_sbx_launch.py`, a traceback means
+failure) — both sit one level up because everything in `bin/` is on `PATH`.
+
+Its `VALUE_FLAGS` set is what keeps a flag value like `--env-file ./env` from being read as a
+workspace path: `sbx run` flags we do not own are opaque, so their arity has to be listed.
+Extend it when `sbx run` gains a value-taking flag. (`argparse` cannot replace this — it
+guesses the arity of unknown flags wrong, eats the `--` separator, and loses argument order.)
 
 **Add a launcher when you add a kit** — copy the closest existing one, keep the
-`<agent>-sbx` name, source `_sbx-common.sh` and call
-`sbx_exec_reattach_if_exists <sandbox-agent-name>` before the create command, `chmod +x`.
-The agent name is the kit's `name` for `kind: sandbox` (`claude-sbx`) and `requires.agent`
-for a mixin (`pi`) — it is the `AGENT` column in `sbx ls`.
+`<agent>-sbx` name, `chmod +x`, and pass the sandbox agent name plus the creation arguments
+to `run()`. The agent name is the kit's `name` for `kind: sandbox` (`claude-sbx`) and
+`requires.agent` for a mixin (`pi`) — it is the `AGENT` column in `sbx ls`.
 
 ## Hints
 

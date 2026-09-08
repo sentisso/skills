@@ -1,4 +1,4 @@
-"""Shared logic for the ``<agent>-sbx`` launchers in this folder.
+"""Shared logic for the ``<agent>-sbx`` launchers in ``bin/``.
 
 A kit applies only when a sandbox is created: ``sbx run`` refuses a kit (and any
 workspace argument) once the workspace has a sandbox, and wants
@@ -12,7 +12,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-KITS_DIR = Path(__file__).resolve().parent.parent
+KITS_DIR = Path(__file__).resolve().parent
 
 # `sbx run` flags that take their value as the next argument, so the value is not
 # mistaken for a workspace path. The `--flag=value` form needs no entry.
@@ -51,9 +51,12 @@ SANDBOX_FLAGS = {"--name", "--new", "--cloud"}
 
 
 def split_args(args: list[str]) -> tuple[list[str], list[str], list[str]]:
-    """Split ``sbx run`` arguments into workspace paths, flags and agent arguments.
+    """Split ``sbx run`` arguments into the groups a re-attach treats differently.
 
-    Agent arguments are everything from the ``--`` separator on, kept verbatim.
+    :param args: arguments meant for ``sbx run``, as the launcher received them.
+    :returns: ``(workspaces, flags, agent_args)``, where ``flags`` keeps each
+        flag together with its value and ``agent_args`` is everything from the
+        ``--`` separator on, verbatim.
     """
     workspaces: list[str] = []
     flags: list[str] = []
@@ -76,10 +79,15 @@ def split_args(args: list[str]) -> tuple[list[str], list[str], list[str]]:
 
 
 def existing_sandbox(agent: str, workspace: Path) -> str | None:
-    """Name of the sandbox ``agent`` already has for ``workspace``, if there is one.
+    """Look up the sandbox an agent already has for a workspace.
 
-    Returns ``None`` when nothing matches and when ``sbx ls`` cannot be read at
-    all, so that a broken sbx surfaces through the actual run instead of here.
+    :param agent: agent name as ``sbx ls`` reports it in its AGENT column
+        (``pi``, ``claude-sbx``) — not the kit directory.
+    :param workspace: absolute path, compared against the sandbox's primary
+        workspace.
+    :returns: the sandbox name, or ``None`` both when there is no such sandbox
+        and when ``sbx ls`` cannot be read at all, so that a broken sbx surfaces
+        through the actual run instead of here.
     """
     try:
         listing = subprocess.run(
@@ -99,12 +107,19 @@ def existing_sandbox(agent: str, workspace: Path) -> str | None:
 
 
 def build_command(agent: str, create_args: list[str], args: list[str]) -> list[str]:
-    """Build the ``sbx`` command line that runs ``agent`` with ``args``.
+    """Build the ``sbx`` command line that runs an agent, creating or re-attaching.
 
-    ``agent`` is the name in the AGENT column of ``sbx ls``; ``create_args`` are
-    the kit references used when the sandbox does not exist yet. Re-attaching
-    drops ``create_args`` and the workspace paths, which that form of
-    ``sbx run`` refuses, and reports the switch on stderr.
+    Re-attaching prints a note on stderr, since it silently ignores arguments
+    that only a creation accepts.
+
+    :param agent: agent name as in the AGENT column of ``sbx ls``.
+    :param create_args: arguments that select the kit when the sandbox has to be
+        created: the kit reference, plus ``--kit <mixin>`` for a mixin.
+    :param args: arguments the launcher received.
+    :returns: the full ``sbx`` argv. A creation keeps ``args`` verbatim; a
+        re-attach replaces ``create_args`` and the workspace paths with
+        ``--name <sandbox>``, because ``sbx run`` rejects both once the sandbox
+        exists.
     """
     workspaces, flags, agent_args = split_args(args)
     workspace = (
@@ -127,7 +142,15 @@ def build_command(agent: str, create_args: list[str], args: list[str]) -> list[s
 
 
 def run(agent: str, create_args: list[str], args: list[str]) -> None:
-    """Replace this process with the ``sbx`` command from :func:`build_command`."""
+    """Replace this process with the ``sbx`` command for an agent.
+
+    The launcher entry point: it does not return.
+
+    :param agent: agent name as in the AGENT column of ``sbx ls``.
+    :param create_args: kit arguments for a creation, see :func:`build_command`.
+    :param args: arguments the launcher received, normally ``sys.argv[1:]``.
+    :raises SystemExit: if ``sbx`` is not on ``PATH``.
+    """
     command = build_command(agent, create_args, args)
 
     try:

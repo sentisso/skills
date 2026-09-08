@@ -23,7 +23,7 @@ Keep this file current when the kit's contents change.
 ```bash
 sbx secret set github --command 'gh auth token'
 pi-sbx                                                        # workspace = cwd
-sbx run docker.io/sbx/pi-kit:latest --kit ./skills/kits/pi/    # long form
+sbx run docker.io/sbx/pi-kit:latest --kit ./skills/sbx/pi/    # long form
 ```
 
 `pi-sbx` is the launcher in [`../bin/`](../bin/); it forwards its arguments to `sbx run`.
@@ -122,7 +122,7 @@ sbx secret set-custom --host github.com --env GITHUB_TOKEN
 
 - **Iterating means recreating.** `--kit` applies only at sandbox creation, and `sbx kit add`
   rejects kits declaring `setup.files` — which this one does. So:
-  `sbx rm <sandbox> && sbx run --kit docker.io/sbx/pi-kit:latest --kit ./skills/kits/pi/ pi`.
+  `sbx rm <sandbox> && sbx run --kit docker.io/sbx/pi-kit:latest --kit ./skills/sbx/pi/ pi`.
 - **`trust.json` is pre-seeded** rather than passing pi's `--approve`: a mixin may not declare
   `sandbox:`, so the entrypoint is upstream's and the flag is unavailable.
 - **`setup.install` runs as user `1000`.** The default is root, which would leave

@@ -13,7 +13,8 @@ is re-attached to. Arguments go to `sbx run` verbatim:
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from sbx_launch import KITS_DIR, run  # noqa: E402
 
