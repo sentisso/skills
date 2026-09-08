@@ -1,0 +1,42 @@
+schemaVersion: "2"
+kind: mixin
+name: pi-config
+displayName: pi sbx
+requires:
+    agent: pi
+
+permissions:
+    network:
+        allow:
+            - github.com:443
+            - dev.azure.com:443
+            # to keep model catalog refresh working
+            - pi.dev:443
+            # api.anthropic.com, registry.npmjs.org and platform.claude.com are already allowed by the base pi kit.
+
+setup:
+    install:
+        # user "1000": install defaults to root, which would leave /home/agent/.pi
+        # unwritable by pi.
+        - command: |
+              set -e
+              if [ -d /home/agent/.pi/.git ]; then
+                git -C /home/agent/.pi fetch --depth 1 origin master
+                git -C /home/agent/.pi reset --hard origin/master
+              else
+                git clone --depth 1 --branch master \
+                  https://github.com/sentisso/pi.git /tmp/pi-cfg
+                mkdir -p /home/agent/.pi
+                cp -a /tmp/pi-cfg/. /home/agent/.pi/
+                rm -rf /tmp/pi-cfg
+              fi
+          user: "1000"
+          description: Clone the tracked pi config repo
+
+    files:
+        # Runs after install, so the clone cannot clobber it. A mixin cannot declare
+        # `sandbox:`, so pi's --approve flag is unavailable.
+        - path: /home/agent/.pi/agent/trust.json
+          content: '{"${WORKDIR}": true}'
+          mode: "0644"
+          description: Pre-trust the workspace so pi does not prompt on first run

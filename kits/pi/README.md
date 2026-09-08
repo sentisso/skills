@@ -1,0 +1,130 @@
+# pi-config — sandboxed pi kit
+
+A Docker Sandboxes **mixin** (`kind: mixin`, name **`pi-config`**) that supplies the
+user-level pi configuration a sandbox does not inherit from host `~/.pi`. It carries config
+only — one `spec.yaml`, no `files/` and no template image.
+
+Unlike [`../claude/`](../claude/README.md), this kit is not a custom agent. An official pi
+sandbox kit already exists — `docker.io/sbx/pi-kit:latest`
+([source](https://github.com/docker/sbx-kits-contrib/tree/main/pi)) — and it owns the image
+(`docker.io/sbx/pi-image:latest`: `shell-docker` + `fd-find` + pi from npm `latest`, rebuilt
+nightly), the entrypoint and the Anthropic auth wiring including the OAuth path. pi, its
+image and its auth therefore stay current with no action from us. Our mixin adds the config
+on top and duplicates nothing from upstream — deny wins across composed kits, and a
+credential declared in both raises a "defined in both" error.
+
+Shared conventions and recurring workflows for all our kits: [../README.md](../README.md).
+Platform behavior and verified gotchas: [../../../sbx-README.md](../../../sbx-README.md) §8.
+The host-side pi setup this mirrors: [../../../agents/pi/README.md](../../../agents/pi/README.md).
+Keep this file current when the kit's contents change.
+
+## Running
+
+```bash
+sbx secret set github --command 'gh auth token'
+pi-sbx                                                        # workspace = cwd
+sbx run docker.io/sbx/pi-kit:latest --kit ./skills/kits/pi/    # long form
+```
+
+`pi-sbx` is the launcher in [`../bin/`](../bin/); it forwards its arguments to `sbx run`.
+Both kits are required: upstream's sandbox kit as the positional argument, this mixin via
+`--kit` (which accepts mixins only). Re-attach later by sandbox name alone
+(`sbx run --name <sandbox>`).
+
+## Config source
+
+Config reaches the sandbox by **cloning `~/.pi` itself** (`sentisso/pi`, branch `master`),
+which is already a git repo of exactly the configurable surface — sessions, caches,
+`auth.json` and `npm/` are gitignored. One source of truth, instead of a copy under `files/`
+that drifts.
+
+Consequence: **the sandbox reflects the last commit of `~/.pi`, not the working tree.**
+Uncommitted or untracked host changes are invisible to it. Commit before recreating a
+sandbox if you want them there.
+
+What the clone brings: core `agent/` config (`settings.json`, `subagents.json`,
+`pi-statusline.json`, `zentui.json`), both local extensions (`prompt-customizer`,
+`skill-tool`), `extensions/pi-permission-system/config.json`, `agents/`, `reminders/`,
+`system/` and `docs/`.
+
+What it deliberately leaves out:
+
+- **Extensions.** `agent/npm/` is gitignored. pi auto-installs everything in
+  `settings.json` → `packages` on startup, and upstream allows `registry.npmjs.org` for
+  exactly that. First launch pays a one-time install of ~15 packages, and pi's TUI waits
+  on it.
+- **`auth.json`.** Gitignored, and the engine writes it at sandbox start anyway (see below).
+- **Sessions, caches, `models-store.json`, logs.** Host-local state.
+
+The sandbox runs the shipped config as-is — there are no per-sandbox edits.
+
+## Auth
+
+Host-side and proxy-managed, entirely via upstream's `credentials` block. The engine writes
+sentinel tokens to `~/.pi/agent/auth.json` at sandbox start, after the clone; pi reads that
+file natively (`auth.json` outranks env in pi's resolution order); the proxy swaps the
+sentinel on egress to `api.anthropic.com` and refreshes against `platform.claude.com`.
+
+This works with `@gotgenes/pi-anthropic-auth`, which is in our `packages`: the extension
+activates on any access token *containing* `sk-ant-oat`, and upstream's sentinel is literally
+`sk-ant-oat01-proxy-managed`, so the extension activates and applies its billing-header and
+prompt shaping. It omits its own `oauth` override, so nothing fights the proxy.
+
+**The host must actually hold an Anthropic credential.** The kit declares how to inject one;
+it does not supply one. Without one, every model call returns
+`401 {"type":"authentication_error","message":"x-api-key header is required"}` — the sentinel
+reaches Anthropic unswapped because there is nothing to swap it for. Two ways to get one:
+`sbx secret set anthropic` for an API key, or **`/login anthropic` inside the pi sandbox** for
+a subscription. The second is the normal path and stays proxy-managed: the proxy intercepts
+the token response from `platform.claude.com`, keeps the real tokens host-side, and leaves
+only sentinels in the container. Verify with
+`sbx exec <sandbox> -- grep -c proxy-managed /home/agent/.pi/agent/auth.json` → `2`.
+
+**Injection needs an approved binding.** A credential is only injected once a binding
+authorizes it. Creating the sandbox non-interactively (`sbx run -d`, `sbx create`) skips the
+first-run approval prompt and logs `no binding authorizes anthropic — the credential was not
+injected`; the sandbox comes up but cannot reach the model. Create it interactively and
+approve, or write the binding into `~/.config/sbx/credentials.yaml` first.
+
+`pi auth check` is **not** an end-to-end signal:
+
+```bash
+sbx exec <sandbox> -- pi auth check --provider anthropic --credentials --json
+# {"status":"ready","provider":"anthropic","authType":"api_key","credentials":"proxy-managed"}
+```
+
+It reports `ready` whenever the sentinel is in the environment — which it always is — and says
+nothing about whether the proxy can swap it. The only real check is a model call:
+`sbx exec <sandbox> -- pi -p "say ok"`.
+
+## Clone credential scope
+
+`sbx secret set github --command 'gh auth token'` resolves your GitHub CLI token on the host,
+per request. **That token is account-scoped**, so the sandboxed agent can reach every repo
+your `gh` login covers — not just the config repo. This is a deliberate trade for setup
+simplicity; know it before treating the sandbox as isolated from your other repos.
+
+The mixin declares no `github` credential and does not need to: `github` is a built-in
+service, so the proxy injects the stored secret into its known domains (`github.com`,
+`api.github.com`, `raw.githubusercontent.com`, …) once the secret exists. Our
+`permissions.network.allow` only has to open `github.com:443` — an `inject` domain is never
+allowed implicitly.
+
+To narrow it, replace the `github` secret with a fine-grained read-only PAT scoped to
+`sentisso/pi`:
+
+```bash
+sbx secret rm github
+sbx secret set-custom --host github.com --env GITHUB_TOKEN
+```
+
+## Kit-specific notes
+
+- **Iterating means recreating.** `--kit` applies only at sandbox creation, and `sbx kit add`
+  rejects kits declaring `setup.files` — which this one does. So:
+  `sbx rm <sandbox> && sbx run --kit docker.io/sbx/pi-kit:latest --kit ./skills/kits/pi/ pi`.
+- **`trust.json` is pre-seeded** rather than passing pi's `--approve`: a mixin may not declare
+  `sandbox:`, so the entrypoint is upstream's and the flag is unavailable.
+- **`setup.install` runs as user `1000`.** The default is root, which would leave
+  `/home/agent/.pi` root-owned and unwritable by pi.
+- The clone is idempotent — it fetches and hard-resets an existing checkout instead of failing.

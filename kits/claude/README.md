@@ -47,9 +47,12 @@ sbx template load /tmp/claude-sbx-base.tar && rm /tmp/claude-sbx-base.tar
 ## Running
 
 ```bash
-sbx run claude-sbx --kit <path-to-this-dir>            # create OR re-attach
-sbx rm <sandbox> && sbx run claude-sbx --kit <path>    # pick up kit changes
+claude-sbx                                 # launcher: create OR re-attach, workspace = cwd
+sbx run <path-to-this-dir>                 # long form (the kit is the positional argument)
+sbx rm <sandbox> && claude-sbx             # pick up kit changes
 ```
+
+`claude-sbx` is the launcher in [`../bin/`](../bin/); it forwards its arguments to `sbx run`.
 
 ## Auth
 
