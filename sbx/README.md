@@ -71,6 +71,34 @@ sbx kit add pi-<project> ./.sbx/net/      # or widen an existing sandbox, no ful
 mixin declaring only `permissions`/`environment.variables`/`setup.install` is one `sbx kit add`
 accepts. Details in sbx-README §6.
 
+A mixin shared by a group of projects lives above them, `<group>/.sbx/spec.yaml`, and each project's
+`sbxenv.yaml` names it as `../.sbx` — an explicit relative kit source resolves against the directory
+of the file declaring it. The group's `permissions.network.allow` and `environment.variables` go
+there, so a new project inherits both by adding one `kits:` line:
+
+```yaml
+kits:
+    - docker.io/sbx/pi-kit:latest
+    - /home/asd/.config/allagents/skills/sbx/pi
+    - ../.sbx
+```
+
+Give that mixin no `requires:`, so it composes under any agent launcher. Env values in it are
+literal and fixed at sandbox creation; the routes for values that come from elsewhere are in
+sbx-README §7.
+
+No kit can mount a host path. Extra workspaces are positional arguments — `pi-sbx . ~/shared:ro`,
+which the launchers pass straight through — or an `sbxenv.yaml`, which declares the agent, its
+mixins and `additionalWorkspaces:` in one checked-in file (sbx-README §6). There the base kit is a
+`kits:` entry rather than the positional, since `agent:` takes a built-in name:
+
+```yaml
+agent: pi
+kits:
+  - docker.io/sbx/pi-kit:latest
+  - /home/asd/.config/allagents/skills/sbx/pi
+```
+
 ### Both shapes
 
 - **Template against kit:** environment tooling such as compilers, version managers and PATH

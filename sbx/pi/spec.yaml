@@ -9,7 +9,6 @@ permissions:
     network:
         allow:
             - github.com:443
-            - "**.dev.azure.com:443"
             # to keep model catalog refresh working
             - pi.dev:443
             # api.anthropic.com, registry.npmjs.org and platform.claude.com are already allowed by the base pi kit.
@@ -23,6 +22,10 @@ setup:
               https://github.com/sentisso/pi.git /home/agent/.pi
           user: "1000"
           description: Clone the tracked pi config repo
+
+        - command: npm i -g @ast-grep/cli
+          user: "1000"
+          description: Install ast-grep CLI
 
     files:
         # Runs after install, so the clone cannot clobber it. A mixin cannot declare

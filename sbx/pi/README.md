@@ -1,8 +1,8 @@
 # pi-config — sandboxed pi kit
 
 A Docker Sandboxes **mixin** (`kind: mixin`, name **`pi-config`**) that supplies the
-user-level pi configuration a sandbox does not inherit from host `~/.pi`. It carries config
-only — one `spec.yaml`, no `files/` and no template image.
+user-level pi configuration a sandbox does not inherit from host `~/.pi`, plus the extra CLI
+tooling pi expects on `PATH`. One `spec.yaml`, no `files/` and no template image.
 
 Unlike [`../claude/`](../claude/README.md), this kit is not a custom agent. An official pi
 sandbox kit already exists — `docker.io/sbx/pi-kit:latest`
@@ -57,6 +57,17 @@ What it deliberately leaves out:
 - **Sessions, caches, `models-store.json`, logs.** Host-local state.
 
 The sandbox runs the shipped config as-is — there are no per-sandbox edits.
+
+## Extra tooling
+
+`setup.install` also runs `npm i -g @ast-grep/cli`, giving pi the `ast-grep` / `sg` binary for
+structural search and rewrite. It installs as user `1000`: `NPM_CONFIG_PREFIX`
+(`/usr/local/share/npm-global`, already on `PATH`) is agent-owned, so no root is needed, and
+installing as root would leave a root-owned tree. ast-grep ships its platform binaries as npm
+optional dependencies, so `registry.npmjs.org` — allowed by the base pi kit — is the only host
+required.
+
+Verify with `sbx exec <sandbox> -- ast-grep --version`.
 
 ## Auth
 
@@ -127,5 +138,8 @@ sbx secret set-custom --host github.com --env GITHUB_TOKEN
   `sandbox:`, so the entrypoint is upstream's and the flag is unavailable.
 - **`setup.install` runs as user `1000`.** The default is root, which would leave
   `/home/agent/.pi` root-owned and unwritable by pi.
+- **The base image ships `uv` without `uvx`.** `/usr/local/bin/uv` is present; a symlink named
+  `uvx` does not dispatch to `uv tool run` and fails with `unrecognized subcommand`. An MCP server
+  configured as `uvx <pkg>` needs `uv tool run <pkg>` or a shim script earlier on `PATH`.
 - **The clone is a plain `git clone`.** `setup.install` runs once at creation, and neither the
   base image nor upstream's kit creates `/home/agent/.pi`, so it clones into a clean path.
