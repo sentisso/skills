@@ -33,12 +33,11 @@ ports:
 
 setup:
     install:
-        - command: apt-get update && apt-get install -y --no-install-recommends build-essential
+        - command: apt-get update && apt-get install -y --no-install-recommends build-essential libsecret-1-0 netcat-openbsd
           user: "0"
-          description: C/C++ toolchain for npm packages that build native addons
+          description: Install system packages
 
-        # user "1000": install defaults to root, which would leave /home/agent/.pi
-        # unwritable by pi.
+        # user "1000": install defaults to root, which would leave /home/agent/.pi unwritable by pi.
         - command: >-
               git clone --depth 1 --branch master
               https://github.com/sentisso/pi.git /home/agent/.pi

@@ -69,13 +69,25 @@ required.
 
 Verify with `sbx exec <sandbox> -- ast-grep --version`.
 
-The first install step adds **`build-essential`** as root, because some `packages` entries
-build native addons from source. The base image carries `make`, `python3` and Ubuntu's
-`node-gyp`, but no compiler. Concretely: `@plannotator/pi-extension` depends on
-`@plannotator/webtui`, which depends on `node-pty`, whose npm tarball ships prebuilds for
-darwin and win32 only — on linux-x64 it always falls through to `node-gyp rebuild`. Without a
-compiler that ends in `make: g++: No such file or directory`, npm exits 1, and pi's startup
-install fails as a whole rather than losing the one extension.
+The first install step adds **`build-essential`**, **`libsecret-1-0`** and
+**`netcat-openbsd`** as root.
+`build-essential` is there because some `packages` entries build native addons from
+source: the base image carries `make`, `python3` and Ubuntu's `node-gyp`, but no compiler.
+Concretely: `@plannotator/pi-extension` depends on `@plannotator/webtui`, which depends on
+`node-pty`, whose npm tarball ships prebuilds for darwin and win32 only — on linux-x64 it
+always falls through to `node-gyp rebuild`. Without a compiler that ends in
+`make: g++: No such file or directory`, npm exits 1, and pi's startup install fails as a
+whole rather than losing the one extension.
+
+`libsecret-1-0` provides `libsecret-1.so.0`, which **keytar** dlopens at require time. MCP
+servers that store credentials in the OS keyring — the Azure DevOps MCP server among them —
+depend on keytar, and without the library the server dies while loading rather than on auth,
+so the failure reads as a broken token. The base image ships no libsecret; nothing else in
+the kit needs it, and `libsecret-1-0` is the runtime library only, not the `-dev` headers.
+
+Verify with `sbx exec <sandbox> -- ldconfig -p | grep libsecret`.
+
+`netcat-openbsd` supplies `nc -X connect`, used by the ssh config below.
 
 This is why `permissions.network.allow` opens `archive.ubuntu.com:80`,
 `security.ubuntu.com:80` and `download.docker.com:443`: the base image's apt sources are
@@ -236,3 +248,47 @@ sbx secret set-custom --host github.com --env GITHUB_TOKEN
   configured as `uvx <pkg>` needs `uv tool run <pkg>` or a shim script earlier on `PATH`.
 - **The clone is a plain `git clone`.** `setup.install` runs once at creation, and neither the
   base image nor upstream's kit creates `/home/agent/.pi`, so it clones into a clean path.
+
+## Git over SSH
+
+`files/home/.ssh/config` carries an Azure DevOps entry:
+
+```
+Host ssh.dev.azure.com
+    User git
+    PreferredAuthentications publickey
+    StrictHostKeyChecking accept-new
+    ProxyCommand nc -X connect -x ${HTTPS_PROXY#*://} %h %p
+```
+
+Reaching the host and authenticating to it are separate problems.
+
+**Reaching it.** The sandbox proxy reads the destination host from a `CONNECT` line or the
+TLS SNI. Raw SSH carries neither, so the proxy sees an IP and a `ssh.dev.azure.com:22` allow
+rule cannot match. `ProxyCommand` makes ssh issue `CONNECT ssh.dev.azure.com:22` first,
+putting the name back on the wire. `HTTPS_PROXY` must carry no trailing slash; ssh's
+`/bin/sh` does the expansion. Port 22 still has to be allowed, and a project or group mixin
+owns that rule, next to the repos it serves.
+
+**Authenticating.** The sandbox holds no private key and borrows the host's through ssh agent
+forwarding — mechanics and the empty-agent failure mode in
+[sbx-README](../../../sbx-README.md) §7. What that needs on this host, once:
+
+```fish
+systemctl --user enable --now ssh-agent.socket
+set -gx SSH_AUTH_SOCK $XDG_RUNTIME_DIR/ssh-agent.socket   # in config.fish
+ssh-add ~/.ssh/<azure-key>                                # once per boot
+```
+
+with `AddKeysToAgent yes` under the `Host ssh.dev.azure.com` block in the host's
+`~/.ssh/config`, which loads that one key on first host-side use and keeps the forwarded set
+narrow. A `Permission denied (password,publickey)` from Azure means the agent is empty, not
+that the tunnel failed.
+
+`publickey` stops ssh falling through to `ssh_askpass`, absent from the image, when no key
+reaches it. `accept-new` skips the host-key prompt on first connect.
+
+Static files under `files/home/` are the route here rather than `setup.files`, which writes
+as the agent user and fails the whole kit apply with `ERROR: failed to apply kit to sandbox`
+on any `path:` outside `/home/agent/`. The copy creates `~/.ssh` itself, and ssh accepts mode
+`0644` on a config it owns.
