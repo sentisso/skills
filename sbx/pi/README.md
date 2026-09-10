@@ -69,6 +69,99 @@ required.
 
 Verify with `sbx exec <sandbox> -- ast-grep --version`.
 
+The first install step adds **`build-essential`** as root, because some `packages` entries
+build native addons from source. The base image carries `make`, `python3` and Ubuntu's
+`node-gyp`, but no compiler. Concretely: `@plannotator/pi-extension` depends on
+`@plannotator/webtui`, which depends on `node-pty`, whose npm tarball ships prebuilds for
+darwin and win32 only — on linux-x64 it always falls through to `node-gyp rebuild`. Without a
+compiler that ends in `make: g++: No such file or directory`, npm exits 1, and pi's startup
+install fails as a whole rather than losing the one extension.
+
+This is why `permissions.network.allow` opens `archive.ubuntu.com:80`,
+`security.ubuntu.com:80` and `download.docker.com:443`: the base image's apt sources are
+plain http, `apt-get update` reads the Docker repo alongside them, and the lists were cleaned
+out of the image. The host's global policy happens to allow the two Ubuntu hosts already; the
+kit states them so it does not depend on that.
+
+Verify with `sbx exec <sandbox> -- g++ --version`.
+
+Compilers otherwise belong in a template image ([../README.md](../README.md)), which a mixin
+cannot have — `setup.install` is the only route here.
+
+## JavaScript toolchain
+
+The base image ships node 22 and npm only. `setup.install` adds the rest, as user `1000`:
+
+- **corepack from npm, then `corepack enable --install-directory /usr/local/share/npm-global/bin`**,
+  putting `yarn`, `yarnpkg`, `pnpm` and `pnpx` shims on `PATH`. They resolve the version from the
+  project's `packageManager` field and download it on first use, so nothing is pinned here. The
+  image's own corepack (0.24.0, from Ubuntu's node package) is too old — it looks for pnpm's
+  pre-11 `bin/pnpm.cjs` layout and dies with `MODULE_NOT_FOUND` on any current pnpm, so the newer
+  corepack must shadow it. Its `EBADENGINE` warning against node 22.22.1 is cosmetic. Downloads
+  come from `registry.yarnpkg.com` (yarn classic) and `registry.npmjs.org` (pnpm).
+- **nvm**, via its own installer, plus two lines appended to `/etc/sandbox-persistent.sh`.
+  Node builds come from `nodejs.org`.
+
+Verify with `sbx exec <sandbox> -- bash -c 'pnpm -v; yarn -v; nvm --version'`.
+
+Two things about those two lines, since the installer cannot supply either:
+
+- **`~/.bashrc` is the wrong file here.** pi's bash tool spawns `bash --noprofile --norc`
+  (a persistent session per pi session), so the installer's `~/.bashrc` block never runs.
+  `/etc/sandbox-persistent.sh` does, because pi's own environment carries
+  `BASH_ENV=/etc/sandbox-persistent.sh` — see [../../../sbx-README.md](../../../sbx-README.md) §8.
+  It is appended rather than written so `sbx env` entries survive.
+- **`unset NPM_CONFIG_PREFIX`.** nvm refuses to run at all while that variable is set, and the
+  base kit sets it (`/usr/local/share/npm-global`) so `npm i -g` needs no root. An nvm-installed
+  node brings a user-writable prefix of its own. The cost is that `npm i -g` against the *image's*
+  node now hits root-owned `/usr/lib/node_modules` — install a node with nvm first, or use `npx`.
+
+**An nvm default alias changes what `pi` on `PATH` resolves to.** `nvm install <v>` sets that alias
+on first install, and pi's bundle only runs on node 22 — under node 20 it crashes in `chunk-*.js`.
+The agent pi process is unaffected (the entrypoint starts it outside any bash session), and a
+`nvm use 22` in the bash session fixes the session; only re-invoking `pi` from a shell that has an
+older default active hits this.
+
+## Plannotator UI on the host
+
+Plannotator's plan review and code review UIs are web apps served from inside the sandbox, so
+they need a bound port and a host browser. Two settings make that work, and they are a pair:
+
+- **`PLANNOTATOR_REMOTE=1`** and **`PLANNOTATOR_PORT=19432`**. Remote mode binds `0.0.0.0`
+  instead of `127.0.0.1` — a loopback listener is not reachable through a published port — and
+  prints the URL instead of trying to launch a browser inside the container. The port is
+  pinned rather than left to remote mode's own default, which happens to be the same 19432, so
+  the `ports:` entry has a fixed number to name.
+- **`ports: [{container: 19432, name: plannotator}]`**, which publishes it on every path that
+  creates the sandbox: `pi-sbx`, the long `sbx run` form, and `sbx env`.
+
+**The host port is not 19432 unless you pin it.** A kit carries no host port (sbx-README §6),
+so what it declares comes up ephemeral — `Published plannotator: localhost:32768 -> 19432/tcp4`.
+Plannotator prints `http://localhost:19432`, the port it bound *inside* the sandbox, so read
+the host side off `sbx ls` or `sbx ports <sandbox>` and use that instead.
+
+To make the printed URL correct, pin the mapping 1:1 in whichever place creates the sandbox:
+
+```yaml
+ports:                    # sbxenv.yaml — note the field names differ from a kit's
+  - sandbox: 19432
+    host: 19432
+```
+
+```bash
+pi-sbx -p 19432:19432                          # or the equivalent sbx run flag
+sbx ports <sandbox> --publish 19432:19432      # after the fact; publishing is otherwise creation-time
+```
+
+A pinned port is exclusive: while one sandbox holds 19432, creating a second that pins it
+fails with `409 Conflict: port not available` rather than falling back. That is the reason the
+kit itself does not pin — every pi sandbox on the host would fight over the number.
+
+One consequence of remote mode: plannotator's **agent terminal is off**, since it refuses to
+expose a shell over a non-loopback bind by default. Set
+`PLANNOTATOR_AGENT_TERMINAL_REMOTE=1` to enable it — the `node-pty` it needs is built by the
+toolchain step above. Think about what that exposes before turning it on.
+
 ## Auth
 
 Host-side and proxy-managed, entirely via upstream's `credentials` block. The engine writes

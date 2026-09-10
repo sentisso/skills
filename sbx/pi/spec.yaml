@@ -11,10 +11,32 @@ permissions:
             - github.com:443
             # to keep model catalog refresh working
             - pi.dev:443
+            # apt sources of the Ubuntu base image, for the build toolchain below
+            - archive.ubuntu.com:80
+            - security.ubuntu.com:80
+            - download.docker.com:443
+            # yarn classic's tarball host, nvm's installer, and nvm's node builds
+            - registry.yarnpkg.com:443
+            - raw.githubusercontent.com:443
+            - nodejs.org:443
             # api.anthropic.com, registry.npmjs.org and platform.claude.com are already allowed by the base pi kit.
+
+environment:
+    variables:
+        # "Remote" mode binds 0.0.0.0 instead of loopback (which a published port cannot reach) and prints the URL instead of opening a browser in a container that has none.
+        PLANNOTATOR_REMOTE: "1"
+        PLANNOTATOR_PORT: "19432"
+
+ports:
+    - container: 19432
+      name: plannotator
 
 setup:
     install:
+        - command: apt-get update && apt-get install -y --no-install-recommends build-essential
+          user: "0"
+          description: C/C++ toolchain for npm packages that build native addons
+
         # user "1000": install defaults to root, which would leave /home/agent/.pi
         # unwritable by pi.
         - command: >-
@@ -26,6 +48,18 @@ setup:
         - command: npm i -g @ast-grep/cli
           user: "1000"
           description: Install ast-grep CLI
+
+        - command: npm i -g corepack@latest && corepack enable --install-directory /usr/local/share/npm-global/bin
+          user: "1000"
+          description: Install corepack and its yarn/pnpm shims
+
+        - command: curl -fsSL https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.7/install.sh | bash
+          user: "1000"
+          description: Install nvm
+
+        - command: printf '%s\n' 'unset NPM_CONFIG_PREFIX' '. "$HOME/.nvm/nvm.sh"' >> /etc/sandbox-persistent.sh
+          user: "1000"
+          description: Load nvm in every shell
 
     files:
         # Runs after install, so the clone cannot clobber it. A mixin cannot declare

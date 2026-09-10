@@ -103,7 +103,9 @@ kits:
 
 - **Template against kit:** environment tooling such as compilers, version managers and PATH
   fixes belongs in `template/Dockerfile`. Configuration and anything the agent binary manages
-  itself, such as plugins, belongs in the kit.
+  itself, such as plugins, belongs in the kit. A mixin has no template, so tooling it needs goes
+  into `setup.install` as root and pays for it once per sandbox creation — `pi/` installs
+  `build-essential` that way.
 - **Naming:** custom images are `<agent>-sbx-base:vN`, referenced fully qualified in
   `spec.yaml` as `docker.io/library/…` because the store normalizes names. A mixin has no
   image and its `name` is `<agent>-config`.
