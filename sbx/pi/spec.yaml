@@ -44,6 +44,20 @@ setup:
           user: "1000"
           description: Clone the tracked pi config repo
 
+        - command: >-
+              git clone --depth 1 --branch main
+              https://github.com/sentisso/skills.git /home/agent/.skills
+          user: "1000"
+          description: Clone the shared skills repo
+
+        - command: >-
+              mkdir -p /home/agent/.pi/agent/skills;
+              for skill in code-comments; do
+              ln -sfn /home/agent/.skills/skills/$skill /home/agent/.pi/agent/skills/;
+              done
+          user: "1000"
+          description: Link shared skills into pi
+
         - command: npm i -g @ast-grep/cli
           user: "1000"
           description: Install ast-grep CLI

@@ -2,7 +2,7 @@
 
 A Docker Sandboxes **mixin** (`kind: mixin`, name **`pi-config`**) that supplies the
 user-level pi configuration a sandbox does not inherit from host `~/.pi`, plus the extra CLI
-tooling pi expects on `PATH`. One `spec.yaml`, no `files/` and no template image.
+tooling pi expects on `PATH`. A `spec.yaml` and a small `files/` tree, no template image.
 
 Unlike [`../claude/`](../claude/README.md), this kit is not a custom agent. An official pi
 sandbox kit already exists — `docker.io/sbx/pi-kit:latest`
@@ -57,6 +57,26 @@ What it deliberately leaves out:
 - **Sessions, caches, `models-store.json`, logs.** Host-local state.
 
 The sandbox runs the shipped config as-is — there are no per-sandbox edits.
+
+## Skills
+
+`~/.pi/agent/skills` holds no committed content, so skills come from their own repo:
+`setup.install` clones `sentisso/skills` to `/home/agent/.skills` and symlinks the wanted ones
+into `/home/agent/.pi/agent/skills/`. Currently linked: **code-comments**. Add another by
+appending its directory name to the loop's `for skill in …` list.
+
+pi resolves symlinks under its skills directories, so the link is enough — no copy. The clone
+must stay outside `/home/agent/.pi`, which the pi config clone needs empty, and both steps run
+after it for that reason.
+
+**A linked skill has to be committed and pushed** under the repo's `skills/` directory — the
+sandbox only ever sees the last pushed commit of `main`.
+
+Static files under `files/` cannot carry a skill instead: the kit loader materializes every
+symlink as a copy, rejects any that leaves the kit directory, and rejects directory symlinks
+outright ([../../../sbx-README.md](../../../sbx-README.md) §6).
+
+Verify with `sbx exec <sandbox> -- head -3 /home/agent/.pi/agent/skills/code-comments/SKILL.md`.
 
 ## Extra tooling
 
