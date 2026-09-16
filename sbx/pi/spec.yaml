@@ -52,7 +52,7 @@ setup:
 
         - command: >-
               mkdir -p /home/agent/.pi/agent/skills;
-              for skill in code-comments; do
+              for skill in code-comments review-code-comments ponytail; do
               ln -sfn /home/agent/.skills/skills/$skill /home/agent/.pi/agent/skills/;
               done
           user: "1000"
