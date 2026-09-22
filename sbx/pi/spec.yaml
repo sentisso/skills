@@ -26,6 +26,7 @@ environment:
         # "Remote" mode binds 0.0.0.0 instead of loopback (which a published port cannot reach) and prints the URL instead of opening a browser in a container that has none.
         PLANNOTATOR_REMOTE: "1"
         PLANNOTATOR_PORT: "19432"
+        PI_ANTHROPIC_AUTH_CLAUDE_CODE_VERSION: "2.1.280"
 
 ports:
     - container: 19432
