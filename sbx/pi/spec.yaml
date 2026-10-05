@@ -19,6 +19,10 @@ permissions:
             - registry.yarnpkg.com:443
             - raw.githubusercontent.com:443
             - nodejs.org:443
+            - apt.postgresql.org:80
+            - apt.postgresql.org:443
+            - deb.debian.org:80
+            - deb.debian.org:443
             # api.anthropic.com, registry.npmjs.org and platform.claude.com are already allowed by the base pi kit.
 
 environment:
