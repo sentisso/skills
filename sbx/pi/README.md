@@ -1,17 +1,23 @@
-# pi-config — sandboxed pi kit
+# pi — sandboxed pi kit
 
-A Docker Sandboxes **mixin** (`kind: mixin`, name **`pi-config`**) that supplies the
-user-level pi configuration a sandbox does not inherit from host `~/.pi`, plus the extra CLI
-tooling pi expects on `PATH`. A `spec.yaml` and a small `files/` tree, no template image.
+A Docker Sandboxes **sandbox kit** (`kind: sandbox`, name **`pi`**) that runs pi with the
+user-level configuration a sandbox does not inherit from host `~/.pi`, plus the extra CLI
+tooling pi expects on `PATH`. A `spec.yaml`, a `template/` image and a small `files/` tree.
 
-Unlike [`../claude/`](../claude/README.md), this kit is not a custom agent. An official pi
-sandbox kit already exists — `docker.io/sbx/pi-kit:latest`
-([source](https://github.com/docker/sbx-kits-contrib/tree/main/pi)) — and it owns the image
-(`docker.io/sbx/pi-image:latest`: `shell-docker` + `fd-find` + pi from npm `latest`, rebuilt
-nightly), the entrypoint and the Anthropic auth wiring including the OAuth path. pi, its
-image and its auth therefore stay current with no action from us. Our mixin adds the config
-on top and duplicates nothing from upstream — deny wins across composed kits, and a
-credential declared in both raises a "defined in both" error.
+It is a copy of the official pi kit, `docker.io/sbx/pi-kit:latest`
+([source](https://github.com/docker/sbx-kits-contrib/tree/main/pi)), with our config on top.
+Owning the sandbox kit gives us the entrypoint and the image:
+
+- **Entrypoint `pi-start`** starts pi in `$PI_WORKING_DIR` when set, else in the workspace
+  root, and passes `--approve` (see [Working directory](#working-directory)).
+- **Template image `pi-sbx-base:v1`** extends upstream's `docker.io/sbx/pi-image:latest` and
+  bakes in the build tooling (see [Template image](#template-image)).
+
+Copied verbatim from upstream: the image's base, the Anthropic `credentials` block (API key and
+OAuth), the `api.anthropic.com`, `registry.npmjs.org` and `platform.claude.com:443` network
+rules, and the npm proxy step in `setup.install`. **Upstream changes do not reach this kit on
+their own.** When upstream's kit changes, diff it against ours with
+`sbx kit inspect docker.io/sbx/pi-kit:latest --json` and copy the changes over.
 
 Shared conventions and recurring workflows for all our kits: [../README.md](../README.md).
 Platform behavior and verified gotchas: [../../../sbx-README.md](../../../sbx-README.md) §8.
@@ -22,14 +28,73 @@ Keep this file current when the kit's contents change.
 
 ```bash
 sbx secret set github --command 'gh auth token'
-pi-sbx                                                        # workspace = cwd
-sbx run docker.io/sbx/pi-kit:latest --kit ./skills/sbx/pi/    # long form
+pi-sbx                              # workspace = cwd
+sbx run ./skills/sbx/pi/            # long form
 ```
 
 `pi-sbx` is the launcher in [`../bin/`](../bin/); it forwards its arguments to `sbx run`.
-Both kits are required: upstream's sandbox kit as the positional argument, this mixin via
-`--kit` (which accepts mixins only). Re-attach later by sandbox name alone
-(`sbx run --name <sandbox>`).
+Re-attach later by sandbox name alone (`sbx run --name <sandbox>`). The template image must be
+loaded first, see [Template image](#template-image).
+
+In an `sbxenv.yaml` the kit is the first `kits:` entry, with `agent: pi`:
+
+```yaml
+agent: pi
+kits:
+    - /home/asd/.config/allagents/skills/sbx/pi/
+```
+
+## Template image
+
+`template/Dockerfile` extends `docker.io/sbx/pi-image:latest` (`shell-docker` + `fd-find` + pi
+from npm) and adds `build-essential`, `libsecret-1-0`, `netcat-openbsd`, `@ast-grep/cli`,
+corepack with its yarn/pnpm shims, nvm, and the `pi-start` entrypoint script. Build and load it
+once per host, and again after changing the Dockerfile or to pick up a newer base image:
+
+```bash
+docker pull docker.io/sbx/pi-image:latest
+docker build -t pi-sbx-base:v1 template/
+docker save pi-sbx-base:v1 -o /tmp/pi-sbx-base.tar
+sbx template load /tmp/pi-sbx-base.tar && rm /tmp/pi-sbx-base.tar
+```
+
+A rebuilt image reaches only sandboxes created after it; existing ones keep their image.
+
+**pi itself is not pinned by the image.** `setup.install` runs
+`npm i -g @earendil-works/pi-coding-agent@latest`, so every new sandbox gets the latest pi
+regardless of when the image was built. An existing sandbox keeps the version it was created
+with; update it in place with
+`sbx exec <sandbox> -- npm i -g @earendil-works/pi-coding-agent@latest`.
+
+## Working directory
+
+The workspace root is the sandbox's working directory and is fixed at creation. `pi-start`
+changes into `$PI_WORKING_DIR` before starting pi, so one sandbox mounted on a parent folder
+can start pi in any project below it. Set the variable from an `sbxenv.yaml` `env:` value,
+which `sbx env run` applies to each new agent session without recreating the sandbox:
+
+```yaml
+name: pi-company
+args:
+    w:
+        required: true
+agent: pi
+kits:
+    - /home/asd/.config/allagents/skills/sbx/pi/
+workspace: .
+env:
+    PI_WORKING_DIR: /path/to/company/${{ env.args.w }}
+```
+
+```bash
+sbx env run /path/to/company --env-arg w=project-a
+```
+
+A running pi keeps its directory when re-attached to; exit pi before switching projects. Kit
+`environment.variables` cannot do this job, since they are fixed at creation.
+
+`pi-start` also passes `--approve`, which trusts project-local files for the run, so pi does not
+prompt for trust in whichever directory it starts in.
 
 ## Config source
 
@@ -50,8 +115,7 @@ What the clone brings: core `agent/` config (`settings.json`, `subagents.json`,
 What it deliberately leaves out:
 
 - **Extensions.** `agent/npm/` is gitignored. pi auto-installs everything in
-  `settings.json` → `packages` on startup, and upstream allows `registry.npmjs.org` for
-  exactly that. First launch pays a one-time install of ~15 packages, and pi's TUI waits
+  `settings.json` → `packages` on startup, which is what the `registry.npmjs.org` rule is for. First launch pays a one-time install of ~15 packages, and pi's TUI waits
   on it.
 - **`auth.json`.** Gitignored, and the engine writes it at sandbox start anyway (see below).
 - **Sessions, caches, `models-store.json`, logs.** Host-local state.
@@ -80,16 +144,14 @@ Verify with `sbx exec <sandbox> -- head -3 /home/agent/.pi/agent/skills/code-com
 
 ## Extra tooling
 
-`setup.install` also runs `npm i -g @ast-grep/cli`, giving pi the `ast-grep` / `sg` binary for
-structural search and rewrite. It installs as user `1000`: `NPM_CONFIG_PREFIX`
+The template image installs `@ast-grep/cli` globally, giving pi the `ast-grep` / `sg` binary
+for structural search and rewrite. It installs as user `agent`: `NPM_CONFIG_PREFIX`
 (`/usr/local/share/npm-global`, already on `PATH`) is agent-owned, so no root is needed, and
-installing as root would leave a root-owned tree. ast-grep ships its platform binaries as npm
-optional dependencies, so `registry.npmjs.org` — allowed by the base pi kit — is the only host
-required.
+installing as root would leave a root-owned tree.
 
 Verify with `sbx exec <sandbox> -- ast-grep --version`.
 
-The first install step adds **`build-essential`**, **`libsecret-1-0`** and
+The template image also adds **`build-essential`**, **`libsecret-1-0`** and
 **`netcat-openbsd`** as root.
 `build-essential` is there because some `packages` entries build native addons from
 source: the base image carries `make`, `python3` and Ubuntu's `node-gyp`, but no compiler.
@@ -109,20 +171,15 @@ Verify with `sbx exec <sandbox> -- ldconfig -p | grep libsecret`.
 
 `netcat-openbsd` supplies `nc -X connect`, used by the ssh config below.
 
-This is why `permissions.network.allow` opens `archive.ubuntu.com:80`,
-`security.ubuntu.com:80` and `download.docker.com:443`: the base image's apt sources are
-plain http, `apt-get update` reads the Docker repo alongside them, and the lists were cleaned
-out of the image. The host's global policy happens to allow the two Ubuntu hosts already; the
-kit states them so it does not depend on that.
+`permissions.network.allow` opens `archive.ubuntu.com:80`, `security.ubuntu.com:80` and
+`download.docker.com:443` so the agent can still `apt-get install` inside the sandbox: the base
+image's apt sources are plain http, and `apt-get update` reads the Docker repo alongside them.
 
 Verify with `sbx exec <sandbox> -- g++ --version`.
 
-Compilers otherwise belong in a template image ([../README.md](../README.md)), which a mixin
-cannot have — `setup.install` is the only route here.
-
 ## JavaScript toolchain
 
-The base image ships node 22 and npm only. `setup.install` adds the rest, as user `1000`:
+The base image ships node 22 and npm only. The template image adds the rest, as user `agent`:
 
 - **corepack from npm, then `corepack enable --install-directory /usr/local/share/npm-global/bin`**,
   putting `yarn`, `yarnpkg`, `pnpm` and `pnpx` shims on `PATH`. They resolve the version from the
@@ -131,8 +188,9 @@ The base image ships node 22 and npm only. `setup.install` adds the rest, as use
   pre-11 `bin/pnpm.cjs` layout and dies with `MODULE_NOT_FOUND` on any current pnpm, so the newer
   corepack must shadow it. Its `EBADENGINE` warning against node 22.22.1 is cosmetic. Downloads
   come from `registry.yarnpkg.com` (yarn classic) and `registry.npmjs.org` (pnpm).
-- **nvm**, via its own installer, plus two lines appended to `/etc/sandbox-persistent.sh`.
-  Node builds come from `nodejs.org`.
+- **nvm**, via its own installer. `setup.install` appends two lines to
+  `/etc/sandbox-persistent.sh` at creation, where `sbx env` also writes. Node builds come from
+  `nodejs.org`.
 
 Verify with `sbx exec <sandbox> -- bash -c 'pnpm -v; yarn -v; nvm --version'`.
 
@@ -144,7 +202,7 @@ Two things about those two lines, since the installer cannot supply either:
   `BASH_ENV=/etc/sandbox-persistent.sh` — see [../../../sbx-README.md](../../../sbx-README.md) §8.
   It is appended rather than written so `sbx env` entries survive.
 - **`unset NPM_CONFIG_PREFIX`.** nvm refuses to run at all while that variable is set, and the
-  base kit sets it (`/usr/local/share/npm-global`) so `npm i -g` needs no root. An nvm-installed
+  base image sets it (`/usr/local/share/npm-global`) so `npm i -g` needs no root. An nvm-installed
   node brings a user-writable prefix of its own. The cost is that `npm i -g` against the *image's*
   node now hits root-owned `/usr/lib/node_modules` — install a node with nvm first, or use `npx`.
 
@@ -196,13 +254,13 @@ toolchain step above. Think about what that exposes before turning it on.
 
 ## Auth
 
-Host-side and proxy-managed, entirely via upstream's `credentials` block. The engine writes
-sentinel tokens to `~/.pi/agent/auth.json` at sandbox start, after the clone; pi reads that
+Host-side and proxy-managed, entirely via the `credentials` block copied from upstream. The
+engine writes sentinel tokens to `~/.pi/agent/auth.json` at sandbox start, after the clone; pi reads that
 file natively (`auth.json` outranks env in pi's resolution order); the proxy swaps the
 sentinel on egress to `api.anthropic.com` and refreshes against `platform.claude.com`.
 
 This works with `@gotgenes/pi-anthropic-auth`, which is in our `packages`: the extension
-activates on any access token *containing* `sk-ant-oat`, and upstream's sentinel is literally
+activates on any access token *containing* `sk-ant-oat`, and the kit's sentinel is literally
 `sk-ant-oat01-proxy-managed`, so the extension activates and applies its billing-header and
 prompt shaping. It omits its own `oauth` override, so nothing fights the proxy.
 
@@ -214,7 +272,8 @@ reaches Anthropic unswapped because there is nothing to swap it for. Two ways to
 a subscription. The second is the normal path and stays proxy-managed: the proxy intercepts
 the token response from `platform.claude.com`, keeps the real tokens host-side, and leaves
 only sentinels in the container. Verify with
-`sbx exec <sandbox> -- grep -c proxy-managed /home/agent/.pi/agent/auth.json` → `2`.
+`sbx exec <sandbox> -- sh -c 'grep -o proxy-managed /home/agent/.pi/agent/auth.json | wc -l'`
+→ `2` (the file is a single line, so `grep -c` reports `1`).
 
 **Injection needs an approved binding.** A credential is only injected once a binding
 authorizes it. Creating the sandbox non-interactively (`sbx run -d`, `sbx create`) skips the
@@ -240,7 +299,7 @@ per request. **That token is account-scoped**, so the sandboxed agent can reach 
 your `gh` login covers — not just the config repo. This is a deliberate trade for setup
 simplicity; know it before treating the sandbox as isolated from your other repos.
 
-The mixin declares no `github` credential and does not need to: `github` is a built-in
+The kit declares no `github` credential and does not need to: `github` is a built-in
 service, so the proxy injects the stored secret into its known domains (`github.com`,
 `api.github.com`, `raw.githubusercontent.com`, …) once the secret exists. Our
 `permissions.network.allow` only has to open `github.com:443` — an `inject` domain is never
@@ -256,18 +315,15 @@ sbx secret set-custom --host github.com --env GITHUB_TOKEN
 
 ## Kit-specific notes
 
-- **Iterating means recreating.** `--kit` applies only at sandbox creation, and `sbx kit add`
-  rejects kits declaring `setup.files` — which this one does. So:
-  `sbx rm <sandbox> && sbx run --kit docker.io/sbx/pi-kit:latest --kit ./skills/sbx/pi/ pi`.
-- **`trust.json` is pre-seeded** rather than passing pi's `--approve`: a mixin may not declare
-  `sandbox:`, so the entrypoint is upstream's and the flag is unavailable.
+- **Iterating means recreating.** A kit applies only at sandbox creation:
+  `sbx rm <sandbox> && sbx run ./skills/sbx/pi/`.
 - **`setup.install` runs as user `1000`.** The default is root, which would leave
   `/home/agent/.pi` root-owned and unwritable by pi.
 - **The base image ships `uv` without `uvx`.** `/usr/local/bin/uv` is present; a symlink named
   `uvx` does not dispatch to `uv tool run` and fails with `unrecognized subcommand`. An MCP server
   configured as `uvx <pkg>` needs `uv tool run <pkg>` or a shim script earlier on `PATH`.
-- **The clone is a plain `git clone`.** `setup.install` runs once at creation, and neither the
-  base image nor upstream's kit creates `/home/agent/.pi`, so it clones into a clean path.
+- **The clone is a plain `git clone`.** `setup.install` runs once at creation, and the image
+  does not create `/home/agent/.pi`, so it clones into a clean path.
 
 ## Git over SSH
 

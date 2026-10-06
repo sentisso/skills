@@ -1,0 +1,3 @@
+#!/bin/sh
+# Sandbox entrypoint: starts pi in $PI_WORKING_DIR when set, else in the workspace root.
+cd "${PI_WORKING_DIR:-.}" && exec pi --approve "$@"

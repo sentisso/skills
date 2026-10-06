@@ -6,7 +6,7 @@ configuration that would otherwise live in `~/`. Every project reuses them. One 
 | Agent | Kit | Shape |
 | --- | --- | --- |
 | Claude Code | `claude/` | `kind: sandbox` |
-| pi | `pi/` | `kind: mixin` over `docker.io/sbx/pi-kit:latest` |
+| pi | `pi/` | `kind: sandbox`, a copy of `docker.io/sbx/pi-kit:latest` plus our config |
 
 Related documentation:
 
@@ -17,9 +17,10 @@ Related documentation:
 
 ## Kit shapes
 
-The shape follows from whether an upstream sandbox kit exists for the agent. With one, layer a
-mixin on top and let upstream own the image, entrypoint and auth. Without one, build the agent
-as a custom `kind: sandbox` kit.
+Both of our agent kits are `kind: sandbox`, so we own the image and the entrypoint. Where an
+upstream sandbox kit exists (pi), ours copies its auth wiring and network rules and adds our
+config. A mixin layered on upstream would keep those current on its own, but cannot change the
+entrypoint or the image. Mixins are for project and group additions.
 
 ### `kind: sandbox`
 
@@ -33,20 +34,19 @@ as a custom `kind: sandbox` kit.
 
 Static config in `files/home/` survives creation. For built-in agents the runtime re-seeds
 settings over kit files instead (sbx-README §8). The cost of a custom agent: the kit declares
-its own auth wiring, carries the onboarding keys the seed would have provided, and uses
-API-key auth. OAuth through the proxy is unverified for custom agents.
+its own auth wiring and carries the onboarding keys the seed would have provided. `pi/` copies
+upstream's `credentials` block, OAuth included, and model calls work through it.
 
 ### `kind: mixin`
 
 ```
 <kit>/
 ├── spec.yaml          # requires.agent + permissions + setup; no `sandbox:` block
-└── files/home/        # optional; pi/ ships none and clones its config instead
+└── files/home/        # optional
 ```
 
-Upstream owns the image, entrypoint and auth wiring, so the agent and its auth stay current
-without our action, and proxy-managed OAuth works. Run it with two kit references, the
-upstream sandbox kit and then our mixin.
+The sandbox kit owns the image, entrypoint and auth wiring. Run a mixin with two kit references,
+the sandbox kit and then the mixin.
 
 Declare nothing the base kit already declares. Deny wins across composed kits, and a
 credential declared in both raises a "defined in both" error.
@@ -78,7 +78,6 @@ there, so a new project inherits both by adding one `kits:` line:
 
 ```yaml
 kits:
-    - docker.io/sbx/pi-kit:latest
     - /home/asd/.config/allagents/skills/sbx/pi
     - ../.sbx
 ```
@@ -89,13 +88,12 @@ sbx-README §7.
 
 No kit can mount a host path. Extra workspaces are positional arguments — `pi-sbx . ~/shared:ro`,
 which the launchers pass straight through — or an `sbxenv.yaml`, which declares the agent, its
-mixins and `additionalWorkspaces:` in one checked-in file (sbx-README §6). There the base kit is a
-`kits:` entry rather than the positional, since `agent:` takes a built-in name:
+mixins and `additionalWorkspaces:` in one checked-in file (sbx-README §6). There the sandbox kit
+is the first `kits:` entry rather than the positional, since `agent:` takes a built-in name:
 
 ```yaml
 agent: pi
 kits:
-  - docker.io/sbx/pi-kit:latest
   - /home/asd/.config/allagents/skills/sbx/pi
 ```
 
@@ -104,8 +102,7 @@ kits:
 - **Template against kit:** environment tooling such as compilers, version managers and PATH
   fixes belongs in `template/Dockerfile`. Configuration and anything the agent binary manages
   itself, such as plugins, belongs in the kit. A mixin has no template, so tooling it needs goes
-  into `setup.install` as root and pays for it once per sandbox creation — `pi/` installs
-  `build-essential` that way.
+  into `setup.install` as root and pays for it once per sandbox creation.
 - **Naming:** custom images are `<agent>-sbx-base:vN`, referenced fully qualified in
   `spec.yaml` as `docker.io/library/…` because the store normalizes names. A mixin has no
   image and its `name` is `<agent>-config`.
@@ -121,7 +118,7 @@ Use the launchers in [`bin/`](bin/). The long forms:
 
 ```bash
 sbx run <kit-dir>                            # create (kind: sandbox)
-sbx run <upstream-kit-ref> --kit <kit-dir>   # create (kind: mixin)
+sbx run <sandbox-kit> --kit <mixin-dir>      # create with a mixin
 sbx run --name <sandbox>                     # re-attach, without kit arguments
 ```
 
@@ -170,8 +167,7 @@ pi-sbx -- "fix the build"     # args after -- go to the agent
 ```
 
 Each launcher resolves its kit from its own location through symlinks and forwards its
-arguments to `sbx run`, so every `sbx run` flag stays available. `pi-sbx` reads the upstream
-base kit from `$PI_BASE_KIT`, default `docker.io/sbx/pi-kit:latest`.
+arguments to `sbx run`, so every `sbx run` flag stays available.
 
 A launcher chooses between creating and re-attaching. It resolves the target workspace, the
 first positional argument or else the current directory, and looks it up in `sbx ls --json`.

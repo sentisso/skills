@@ -1,9 +1,16 @@
 schemaVersion: "2"
-kind: mixin
-name: pi-config
+kind: sandbox
+name: pi
 displayName: pi sbx
-requires:
-    agent: pi
+description: pi coding agent with our user-level config and build tooling
+
+sandbox:
+    image: docker.io/library/pi-sbx-base:v1
+    # source: template/pi-start
+    entrypoint: [pi-start]
+
+agentInstructions:
+    filename: AGENTS.md
 
 permissions:
     network:
@@ -11,11 +18,14 @@ permissions:
             - github.com:443
             # to keep model catalog refresh working
             - pi.dev:443
-            # apt sources of the Ubuntu base image, for the build toolchain below
+            - api.anthropic.com
+            - registry.npmjs.org
+            - platform.claude.com:443
+            # apt sources of the Ubuntu base image
             - archive.ubuntu.com:80
             - security.ubuntu.com:80
             - download.docker.com:443
-            # yarn classic's tarball host, nvm's installer, and nvm's node builds
+            # yarn classic's tarball host, raw GitHub files, and nvm's node builds
             - registry.yarnpkg.com:443
             - raw.githubusercontent.com:443
             - nodejs.org:443
@@ -23,7 +33,6 @@ permissions:
             - apt.postgresql.org:443
             - deb.debian.org:80
             - deb.debian.org:443
-            # api.anthropic.com, registry.npmjs.org and platform.claude.com are already allowed by the base pi kit.
 
 environment:
     variables:
@@ -32,15 +41,47 @@ environment:
         PLANNOTATOR_PORT: "19432"
         PI_ANTHROPIC_AUTH_CLAUDE_CODE_VERSION: "2.1.280"
 
+credentials:
+    - service: anthropic
+      apiKey:
+          name: ANTHROPIC_API_KEY
+          proxyManaged: true
+          inject:
+              - domain: api.anthropic.com
+                header: x-api-key
+                format: "%s"
+      oauth:
+          tokenEndpoint:
+              host: platform.claude.com
+              path: /v1/oauth/token
+          resourceHosts:
+              - api.anthropic.com
+          sentinels:
+              accessToken: sk-ant-oat01-proxy-managed
+              refreshToken: sk-ant-ort01-proxy-managed
+          credentialFile:
+              path: ~/.pi/agent/auth.json
+              structure:
+                  anthropic:
+                      access: "{{.AccessToken}}"
+                      expires: "{{.ExpiresAt}}"
+                      refresh: "{{.RefreshToken}}"
+                      type: oauth
+
 ports:
     - container: 19432
       name: plannotator
 
 setup:
     install:
-        - command: apt-get update && apt-get install -y --no-install-recommends build-essential libsecret-1-0 netcat-openbsd
-          user: "0"
-          description: Install system packages
+        # Proxy-dependent, so it cannot be baked into the template image.
+        - command: if [ -n "${HTTP_PROXY:-}" ]; then npm config set proxy="$HTTP_PROXY" https-proxy="${HTTPS_PROXY:-$HTTP_PROXY}"; fi
+          user: "1000"
+          description: Point npm at the sandbox proxy
+
+        - command: npm i -g @earendil-works/pi-coding-agent@latest
+          user: "1000"
+          description: Update pi to the latest release
 
         # user "1000": install defaults to root, which would leave /home/agent/.pi unwritable by pi.
         - command: >-
@@ -63,26 +104,6 @@ setup:
           user: "1000"
           description: Link shared skills into pi
 
-        - command: npm i -g @ast-grep/cli
-          user: "1000"
-          description: Install ast-grep CLI
-
-        - command: npm i -g corepack@latest && corepack enable --install-directory /usr/local/share/npm-global/bin
-          user: "1000"
-          description: Install corepack and its yarn/pnpm shims
-
-        - command: curl -fsSL https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.7/install.sh | bash
-          user: "1000"
-          description: Install nvm
-
         - command: printf '%s\n' 'unset NPM_CONFIG_PREFIX' '. "$HOME/.nvm/nvm.sh"' >> /etc/sandbox-persistent.sh
           user: "1000"
           description: Load nvm in every shell
-
-    files:
-        # Runs after install, so the clone cannot clobber it. A mixin cannot declare
-        # `sandbox:`, so pi's --approve flag is unavailable.
-        - path: /home/agent/.pi/agent/trust.json
-          content: '{"${WORKDIR}": true}'
-          mode: "0644"
-          description: Pre-trust the workspace so pi does not prompt on first run
