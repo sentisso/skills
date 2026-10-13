@@ -63,8 +63,29 @@ A rebuilt image reaches only sandboxes created after it; existing ones keep thei
 **pi itself is not pinned by the image.** `setup.install` runs
 `npm i -g @earendil-works/pi-coding-agent@latest`, so every new sandbox gets the latest pi
 regardless of when the image was built. An existing sandbox keeps the version it was created
-with; update it in place with
-`sbx exec <sandbox> -- npm i -g @earendil-works/pi-coding-agent@latest`.
+with; see [Updating an existing sandbox](#updating-an-existing-sandbox).
+
+## Updating an existing sandbox
+
+Most things update in place. Afterwards exit pi and re-attach (`sbx run --name <sandbox>`) so
+it restarts.
+
+| What | How |
+|---|---|
+| pi | `sbx exec <sandbox> -- npm i -g @earendil-works/pi-coding-agent@latest` |
+| Config | Push `~/.pi`, then `sbx exec <sandbox> -- git -C /home/agent/.pi pull` |
+| Extensions | Update config, then restart pi; it installs missing `packages` on startup |
+| Skills | Push, then `sbx exec <sandbox> -- git -C /home/agent/.skills pull` |
+| New skill link | `sbx exec <sandbox> -- ln -sfn /home/agent/.skills/skills/<name> /home/agent/.pi/agent/skills/` |
+| apt / npm tools | `sbx exec <sandbox> -- sudo apt-get install …` or `npm i -g …` |
+| Kit env vars, network allows, `setup.install` | `sbx kit add <sandbox> ./mixin/` |
+| Published port | `sbx ports <sandbox> --publish <host>:<container>` |
+
+Run `npm i -g` through a plain `sbx exec`, not `bash -c`: in a bash shell, nvm unsets
+`NPM_CONFIG_PREFIX` and the global install hits root-owned `/usr/lib/node_modules`.
+
+Recreate the sandbox for a rebuilt template image, for changes to `files/`, `setup.files` or
+`setup.startup`, and to remove a kit.
 
 ## Working directory
 
@@ -315,8 +336,9 @@ sbx secret set-custom --host github.com --env GITHUB_TOKEN
 
 ## Kit-specific notes
 
-- **Iterating means recreating.** A kit applies only at sandbox creation:
-  `sbx rm <sandbox> && sbx run ./skills/sbx/pi/`.
+- **Iterating on the kit means recreating.** This kit applies only at sandbox creation:
+  `sbx rm <sandbox> && sbx run ./skills/sbx/pi/`. For what updates in place, see
+  [Updating an existing sandbox](#updating-an-existing-sandbox).
 - **`setup.install` runs as user `1000`.** The default is root, which would leave
   `/home/agent/.pi` root-owned and unwritable by pi.
 - **The base image ships `uv` without `uvx`.** `/usr/local/bin/uv` is present; a symlink named
