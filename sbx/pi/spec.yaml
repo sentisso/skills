@@ -33,6 +33,10 @@ permissions:
             - apt.postgresql.org:443
             - deb.debian.org:80
             - deb.debian.org:443
+            # uv: PyPI packages and python-build-standalone downloads (github.com redirects there)
+            - pypi.org:443
+            - files.pythonhosted.org:443
+            - release-assets.githubusercontent.com:443
 
 environment:
     variables:
@@ -103,6 +107,10 @@ setup:
               done
           user: "1000"
           description: Link shared skills into pi
+
+        - command: uv tool install -p 3.13 serena-agent
+          user: "1000"
+          description: Install serena
 
         - command: printf '%s\n' 'unset NPM_CONFIG_PREFIX' '. "$HOME/.nvm/nvm.sh"' >> /etc/sandbox-persistent.sh
           user: "1000"

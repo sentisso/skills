@@ -77,6 +77,7 @@ it restarts.
 | Extensions | Update config, then restart pi; it installs missing `packages` on startup |
 | Skills | Push, then `sbx exec <sandbox> -- git -C /home/agent/.skills pull` |
 | New skill link | `sbx exec <sandbox> -- ln -sfn /home/agent/.skills/skills/<name> /home/agent/.pi/agent/skills/` |
+| serena | `sbx exec <sandbox> -- uv tool upgrade serena-agent` |
 | apt / npm tools | `sbx exec <sandbox> -- sudo apt-get install …` or `npm i -g …` |
 | Kit env vars, network allows, `setup.install` | `sbx kit add <sandbox> ./mixin/` |
 | Published port | `sbx ports <sandbox> --publish <host>:<container>` |
@@ -167,6 +168,15 @@ for structural search and rewrite. It installs as user `agent`: `NPM_CONFIG_PREF
 installing as root would leave a root-owned tree.
 
 Verify with `sbx exec <sandbox> -- ast-grep --version`.
+
+`setup.install` installs [serena](https://oraios.github.io/serena/) with
+`uv tool install -p 3.13 serena-agent` as user `1000`, putting `serena`, `serena-agent` and
+`serena-hooks` in `~/.local/bin`, which is on the agent's `PATH`. The image's own Python is
+3.14, so uv downloads a 3.13 build from `github.com`, which redirects to
+`release-assets.githubusercontent.com`. Packages come from `pypi.org` and
+`files.pythonhosted.org`. All three hosts are in `permissions.network.allow`.
+
+Verify with `sbx exec <sandbox> -- serena --help`.
 
 The template image also adds **`build-essential`**, **`libsecret-1-0`** and
 **`netcat-openbsd`** as root.
