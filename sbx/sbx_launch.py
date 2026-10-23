@@ -141,7 +141,7 @@ def build_command(agent: str, create_args: list[str], args: list[str]) -> list[s
     return ["sbx", "run", "--name", name, *flags, *agent_args]
 
 
-def run(agent: str, create_args: list[str], args: list[str]) -> None:
+def run(agent: str, create_args: list[str], args: list[str], herdr_agent: str) -> None:
     """Replace this process with the ``sbx`` command for an agent.
 
     The launcher entry point: it does not return.
@@ -149,9 +149,13 @@ def run(agent: str, create_args: list[str], args: list[str]) -> None:
     :param agent: agent name as in the AGENT column of ``sbx ls``.
     :param create_args: kit arguments for a creation, see :func:`build_command`.
     :param args: arguments the launcher received, normally ``sys.argv[1:]``.
+    :param herdr_agent: Herdr screen manifest for the agent, exported as
+        ``HERDR_AGENT`` on the host ``sbx`` process unless already set. Herdr
+        cannot see a value set inside the sandbox.
     :raises SystemExit: if ``sbx`` is not on ``PATH``.
     """
     command = build_command(agent, create_args, args)
+    os.environ.setdefault("HERDR_AGENT", herdr_agent)
 
     try:
         os.execvp(command[0], command)

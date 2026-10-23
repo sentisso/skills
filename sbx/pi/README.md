@@ -8,7 +8,7 @@ It is a copy of the official pi kit, `docker.io/sbx/pi-kit:latest`
 ([source](https://github.com/docker/sbx-kits-contrib/tree/main/pi)), with our config on top.
 Owning the sandbox kit gives us the entrypoint and the image:
 
-- **Entrypoint `pi-start`** starts pi in `$PI_WORKING_DIR` when set, else in the workspace
+- **Entrypoint `pi-start`** starts pi in `$AGENT_WORKING_DIR` when set, else in the workspace
   root, and passes `--approve` (see [Working directory](#working-directory)).
 - **Template image `pi-sbx-base:v1`** extends upstream's `docker.io/sbx/pi-image:latest` and
   bakes in the build tooling (see [Template image](#template-image)).
@@ -90,25 +90,21 @@ Recreate the sandbox for a rebuilt template image, for changes to `files/`, `set
 ## Working directory
 
 The workspace root is the sandbox's working directory and is fixed at creation. `pi-start`
-changes into `$PI_WORKING_DIR` before starting pi, so one sandbox mounted on a parent folder
-can start pi in any project below it. Set the variable from an `sbxenv.yaml` `env:` value,
-which `sbx env run` applies to each new agent session without recreating the sandbox:
+changes into `$AGENT_WORKING_DIR` before starting pi, so one sandbox mounted on a parent folder
+can start pi in any project below it. `dsbx` (see [../README.md](../README.md#launchers)) sets
+the variable from its first argument; `sbx env run` applies it to each new agent session without
+recreating the sandbox:
 
 ```yaml
 name: pi-company
-args:
-    w:
-        required: true
 agent: pi
 kits:
     - /home/asd/.config/allagents/skills/sbx/pi/
 workspace: .
-env:
-    PI_WORKING_DIR: /path/to/company/${{ env.args.w }}
 ```
 
 ```bash
-sbx env run /path/to/company --env-arg w=project-a
+cd /path/to/company && dsbx project-a
 ```
 
 A running pi keeps its directory when re-attached to; exit pi before switching projects. Kit

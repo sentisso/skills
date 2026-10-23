@@ -19,4 +19,4 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from sbx_launch import KITS_DIR, run  # noqa: E402
 
 # The sandbox kit goes in as the positional agent reference; --kit is for mixins only.
-run("claude-sbx", [str(KITS_DIR / "claude")], sys.argv[1:])
+run("claude-sbx", [str(KITS_DIR / "claude")], sys.argv[1:], herdr_agent="claude")

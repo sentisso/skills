@@ -14,7 +14,9 @@ SANDBOXES = {("pi", str(Path.cwd())): "pi-cwd", ("pi", "/work/other"): "pi-other
 
 
 def build(*args, agent="pi", sandboxes=SANDBOXES):
-    sbx_launch.existing_sandbox = lambda agent, workspace: sandboxes.get((agent, str(workspace)))
+    sbx_launch.existing_sandbox = lambda agent, workspace: sandboxes.get(
+        (agent, str(workspace))
+    )
 
     return sbx_launch.build_command(agent, CREATE, list(args))
 
@@ -26,7 +28,11 @@ def test_split_args():
 
     # a value that looks like a workspace stays with its flag
     assert sbx_launch.split_args(["--cpus", "4"]) == ([], ["--cpus", "4"], [])
-    assert sbx_launch.split_args(["--env-file", "./env"]) == ([], ["--env-file", "./env"], [])
+    assert sbx_launch.split_args(["--env-file", "./env"]) == (
+        [],
+        ["--env-file", "./env"],
+        [],
+    )
 
     # everything after -- belongs to the agent, flags included
     assert sbx_launch.split_args(["--", "--new", "x"]) == ([], [], ["--", "--new", "x"])

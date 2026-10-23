@@ -3,10 +3,10 @@
 Sandboxes do not inherit host dotfiles, so the kits in this folder carry the agent
 configuration that would otherwise live in `~/`. Every project reuses them. One kit per agent:
 
-| Agent | Kit | Shape |
-| --- | --- | --- |
-| Claude Code | `claude/` | `kind: sandbox` |
-| pi | `pi/` | `kind: sandbox`, a copy of `docker.io/sbx/pi-kit:latest` plus our config |
+| Agent       | Kit       | Shape                                                                    |
+| ----------- | --------- | ------------------------------------------------------------------------ |
+| Claude Code | `claude/` | `kind: sandbox`                                                          |
+| pi          | `pi/`     | `kind: sandbox`, a copy of `docker.io/sbx/pi-kit:latest` plus our config |
 
 Related documentation:
 
@@ -94,7 +94,7 @@ is the first `kits:` entry rather than the positional, since `agent:` takes a bu
 ```yaml
 agent: pi
 kits:
-  - /home/asd/.config/allagents/skills/sbx/pi
+    - /home/asd/.config/allagents/skills/sbx/pi
 ```
 
 ### Both shapes
@@ -175,25 +175,50 @@ When a sandbox of that agent owns the workspace, the launcher runs `sbx run --na
 without the kit and workspace arguments that this form refuses, and says so on stderr.
 `--name`, `--new` and `--cloud` skip the lookup.
 
-The launchers are Python on the standard library, each a docstring and one `run()` call. The
-shared logic and its check live outside `bin/`, which is on `PATH`. Run the check with
-`./test_sbx_launch.py`, where a traceback means failure.
+`dsbx` runs `./sbxenv.yaml` instead of a fixed kit, through `sbx env run`:
+
+```bash
+cd /path/to/company
+dsbx                          # agent starts in the current directory
+dsbx project-a                # agent starts in ./project-a (relative or absolute)
+dsbx project-a -- -d          # args after -- go to `sbx env run`
+dsbx --help
+```
+
+It passes the directory to the sandbox as `AGENT_WORKING_DIR`, which an agent kit's entrypoint
+changes into (the pi kit's `pi-start` does). `sbx env run` has no flag for an env value, so
+`dsbx` writes a one-line `env:` layer to `~/.cache/dsbx/` and passes it as a second `sbxenv.yaml`
+path. The directory must sit inside the environment's workspace, which mounts at the same path in
+the sandbox. A running agent keeps its directory when re-attached to; exit it before switching.
+
+A launcher exports `HERDR_AGENT` (unless already set) on the host `sbx` process, so herdr
+applies the agent's screen manifest. `dsbx` takes the value from the `agent:` key of
+`sbxenv.yaml`. Setting it in a kit or in `env:` of `sbxenv.yaml` does not work: those reach only
+the sandbox, which herdr cannot see.
+
+The launchers are Python on the standard library. Each `<agent>-sbx` is a docstring and one
+`run()` call; the shared logic and its check live outside `bin/`, which is on `PATH`. `dsbx`
+shares nothing with them and holds its own logic. Run the checks with `./tests/test_sbx_launch.py` and
+`./tests/test_dsbx.py`, where a traceback means failure.
 
 `VALUE_FLAGS` in `sbx_launch.py` records which `sbx run` flags take a separate value, which is
 what keeps a value like `--env-file ./env` from being read as a workspace path. Extend it when
 `sbx run` gains a value-taking flag. `argparse` cannot do this job: it guesses the arity of
-unknown flags, consumes the `--` separator and loses argument order.
+unknown flags, consumes the `--` separator and loses argument order. `dsbx` does use `argparse`,
+for its own arguments only: everything after `--` bypasses it.
 
 **Add a launcher when you add a kit.** Copy the closest existing one, keep the `<agent>-sbx`
-name, `chmod +x` it, and pass the agent name and the creation arguments to `run()`. The agent
-name is the kit's `name` for `kind: sandbox` and `requires.agent` for a mixin, and it is the
-AGENT column in `sbx ls`.
+name, `chmod +x` it, and pass the agent name, the creation arguments and the herdr manifest name
+to `run()`. The agent name is the kit's `name` for `kind: sandbox` and `requires.agent` for a
+mixin, and it is the AGENT column in `sbx ls`. The herdr manifest name is the agent binary herdr
+knows (`pi`, `claude`).
 
 Files:
 
-- [`bin/pi-sbx`](bin/pi-sbx), [`bin/claude-sbx`](bin/claude-sbx) — the launchers.
+- [`bin/pi-sbx`](bin/pi-sbx), [`bin/claude-sbx`](bin/claude-sbx), [`bin/dsbx`](bin/dsbx) — the launchers.
 - [`sbx_launch.py`](sbx_launch.py) — workspace lookup, argument split, command construction.
-- [`test_sbx_launch.py`](test_sbx_launch.py) — assert-based check for that module.
+- [`tests/test_sbx_launch.py`](test_sbx_launch.py) — assert-based check for that module.
+- [`tests/test_dsbx.py`](test_dsbx.py) — assert-based check for `bin/dsbx`.
 
 ## Debugging
 

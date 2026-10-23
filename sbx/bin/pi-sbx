@@ -18,4 +18,4 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from sbx_launch import KITS_DIR, run  # noqa: E402
 
-run("pi", [str(KITS_DIR / "pi")], sys.argv[1:])
+run("pi", [str(KITS_DIR / "pi")], sys.argv[1:], herdr_agent="pi")
