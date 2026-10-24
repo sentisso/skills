@@ -1,3 +1,0 @@
-#!/bin/sh
-# Sandbox entrypoint: starts pi in $AGENT_WORKING_DIR when set, else in the workspace root.
-cd "${AGENT_WORKING_DIR:-.}" && exec pi --approve "$@"
