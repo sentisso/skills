@@ -39,12 +39,11 @@ Create or update the Azure DevOps pull request for the current task with a conci
     - Prefer `diff` blocks when showing changes to an existing shape. Show the complete target shape when most of it is new or diff notation would obscure ownership or order.
     - Keep each view focused on what a reviewer needs. Omit categories that did not change.
     - Keep the whole body under 4,000 characters, the Azure DevOps limit. Trim views before trimming **Why the change** or **Special things to note**.
-    - Optional: if you know a work item ID/URL (`https://dev.azure.com/{org}/{project}/_workitems/edit/{id}`), a HumanLayer task URL, related plan/document URLs, or other relevant links, include them in the header. Otherwise omit the header.
+    - Optional: if you know a work item URL (`https://dev.azure.com/{org}/{project}/_workitems/edit/{id}`) or id (`#id`), related plan or document URLs, or other relevant links, include them in the header. Otherwise omit the header. Do not include the PR's parent BLI, link that directly instead.
 
-5. Save and publish the description:
-    - Use `.humanlayer/tasks/{task-slug}/pr-description.md` when the task directory exists; otherwise use `.humanlayer/tasks/pr-{id}/description.md`.
-    - Update the PR with `ado_repo_pull_request_write` (`action: "update"`, `pullRequestId`, `repositoryId`, `project`, `description`: the saved file's contents).
-    - Confirm the update succeeded: fetch the PR again with `ado_repo_pull_request` (`action: "get"`) and check that its description matches the saved file.
+5. Deliver the description:
+    - By default, publish it to the PR with `ado_repo_pull_request_write` (`action: "update"`, `pullRequestId`, `repositoryId`, `project`, `description`). Do not write it to a file.
+    - If the user asks to see the description, output it directly in your reply instead.
 
 6. Report completion:
     - Do not end the run before the PR exists, is linked to its work items, and carries the published description.

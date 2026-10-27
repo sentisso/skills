@@ -2,7 +2,7 @@
 
 ## Why the change
 
-{Exactly one sentence explaining the problem this PR solves and what becomes possible after it ships.}
+{Exactly one or two sentences explaining the problem this PR solves and what becomes possible after it ships.}
 
 ## Special things to note
 
