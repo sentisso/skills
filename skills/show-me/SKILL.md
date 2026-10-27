@@ -1,7 +1,6 @@
 ---
 name: show-me
 description: Help the user understand the current topic visually with concise diagrams, code-shape sketches, or focused HTML artifacts.
-disable-model-invocation: true
 ---
 
 Help the user understand the current topic of conversation visually. Skip the preamble and keep prose brief. Pick the smallest view that makes the key point clear.
@@ -162,10 +161,10 @@ function expandSkill(command: string): string {
 
 ```
 # Linux
-Bash(xdg-open path/to/show-me-{description}.html)
+${BASH_TOOL_NAME}(xdg-open path/to/show-me-{description}.html)
 
 # macOS
-Bash(open path/to/show-me-{description}.html)
+${BASH_TOOL_NAME}(open path/to/show-me-{description}.html)
 ```
 
 Detect the operating system from the environment (for example `uname -s`) before choosing the command. If the command fails, print the file path so the user can open it.
