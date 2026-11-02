@@ -8,8 +8,12 @@
 **Review:**
 - <Manual checks or unresolved issues, when present.>
 
-<With an outline: Progress is recorded in `<outline-path>`.>
+<With a plan or outline: Progress is recorded in `<plan-or-outline-path>`.>
 
 <When a workflow document was updated: Offer to open it in VS Code, Cursor, or the user's preferred editor or browser.>
 
-When the change is verified and ready for a pull request, use the separate `/visual-pr` skill.
+When the change is verified and ready for a pull request, run this command here, after compaction, or in a new session:
+
+```text
+<rpi-invocation> create a PR <task-directory>
+```
