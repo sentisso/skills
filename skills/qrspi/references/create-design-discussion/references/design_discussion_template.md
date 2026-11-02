@@ -21,7 +21,7 @@ repos:
 
 ## Scope
 
-<Included work and agreed boundaries.>
+<Included work and agreed boundaries, and what is explicitly out of scope so later steps do not add it.>
 
 ## Proposed End State Architecture
 
@@ -40,3 +40,7 @@ repos:
 ## Patterns to Follow
 
 <For each pattern: its role, source path, a short example from the existing code, how the proposed code follows it, and the existing testing approach.>
+
+## Patterns to Avoid
+
+<For each pattern: its source path and why the proposed code must not copy it, such as code the project is moving away from.>

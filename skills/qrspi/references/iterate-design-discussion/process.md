@@ -24,9 +24,11 @@ Read `$SKILLBASE/references/iterate-design-discussion/references/design_discussi
 
 Treat an explicit choice in the user's feedback as settled. For a choice that still needs an answer, present its options, tradeoffs, and a recommendation, then wait. Keep clarifying exchanges in the conversation until the choice is settled.
 
-Update the existing file in place. Rework the current state, desired state, architecture, patterns, and scope as the decision requires. Move answered choices into **Resolved Design Questions** with rationale and alternatives considered. Keep new choices open for the user.
+Update the existing file in place. Rework the current state, desired state, architecture, patterns to follow and to avoid, and scope as the decision requires. Move answered choices into **Resolved Design Questions** with rationale and alternatives considered. Keep new choices open for the user.
 
 Use headers that state the section's main point. Update diagrams and any linked HTML mockups beside the prose they support. Preserve document metadata and update the `repos` list when the researched repositories change.
+
+Keep the document under about 200 lines, since it steers the outline. Leave file-by-file detail to the outline and plan.
 
 ## 6. Continue the Interview or Hand Off
 
