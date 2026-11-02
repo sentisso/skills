@@ -4,8 +4,10 @@ Updated the implementation outline in `<saved-file-path>`. Review its phases and
 
 I can open the document in VS Code, Cursor, or your preferred editor or browser.
 
-When ready, run this command here, after compaction, or in a new session:
+You can create a plan to break each phase into tasks, or proceed directly to implementation.
+
+Run the selected command here, after compaction, or in a new session:
 
 ```text
-<rpi-invocation> implement <task-directory>
+<rpi-invocation> <make a plan | implement> <task-directory>
 ```

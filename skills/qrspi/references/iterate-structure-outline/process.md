@@ -20,13 +20,15 @@ Read `$SKILLBASE/references/iterate-structure-outline/references/structure_outli
 
 ## 4. Rework the Phases
 
-Reorganize the work into independently testable results, crossing relevant module boundaries where useful. Each phase's checks should work with the code completed by that point. Include code shapes, ownership, test changes, and enough explanation to review each result.
+Reorganize the work into independently testable results, crossing relevant module boundaries where useful. Each phase's checks should work with the code completed by that point. Include code shapes, ownership, test changes, and enough explanation to review each result. Rework each phase's dependencies and signatures and types along with the phases.
 
 Apply scope and ordering feedback to the phases and overview together. Incorporate answered questions into the relevant sections. Preserve valid completion markers for work already verified, and identify checks that need another run when scope changes.
 
+When a plan exists, name the plan phases the change affects and suggest updating the plan.
+
 ## 5. Update the Outline in Place
 
-Keep the existing path and metadata, updating the `repos` list as needed. Use concise descriptions, focused visual views, and actual automated checks. Include manual verification when it requires user judgment. Keep the overview synchronized with the phase titles.
+Keep the existing path and metadata, updating the `repos` list as needed. Use concise descriptions, focused visual views, and actual automated checks. Include manual verification when it requires user judgment. Keep the overview synchronized with the phase titles and dependencies.
 
 Treat outline feedback as a request to update the outline. A request to implement moves to the implementation process.
 
