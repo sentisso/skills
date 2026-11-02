@@ -47,7 +47,7 @@ Record unresolved scope or phase questions under **Open Questions**. Use clear p
 
 ## 6. Apply Outline Feedback
 
-Verify any factual corrections, then revise the outline in place. Treat scope, ordering, or validation feedback as changes to this document. Incorporate settled answers into the relevant sections and keep the overview synchronized with the phases.
+Ask the user to review the phase order, dependencies, and signatures, since the plan and implementation follow them, and wait for their feedback. Verify any factual corrections, then revise the outline in place. Treat scope, ordering, or validation feedback as changes to this document. Incorporate settled answers into the relevant sections and keep the overview synchronized with the phases.
 
 ## 7. Read the Final-Answer Template and Respond
 

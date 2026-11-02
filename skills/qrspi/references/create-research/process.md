@@ -63,6 +63,8 @@ If questions remain, do one targeted follow-up investigation and weave its findi
 
 Read `$SKILLBASE/references/workflow.md` to select the next step, then read `$SKILLBASE/references/create-research/references/research_final_answer.md` and respond using that template. Fill in the research path, next step, task directory, and chosen flow. Mention remaining open questions when present.
 
+Ask the user to check the findings before design starts, since every later step builds on them. Wait for their corrections or their request to start the next step.
+
 Offer to open the document for review in VS Code, Cursor, or the user's preferred editor or browser.
 
 For standalone research, use the saved-document and review portions of the template as the complete response.
