@@ -3,9 +3,9 @@ name: rpi
 description: Only use when the user explicitly invokes this skill by name.
 ---
 
-# Research, Design, and Implement
+# Research, Design, Plan, Implement, and Open a Pull Request
 
-Help the user research a change, work through its design, and implement it. Follow their requested step, using the phase instructions below.
+Help the user research a change, work through its design, plan and implement it, and open a pull request. Follow their requested step, using the phase instructions below.
 
 `$SKILLBASE` means the directory containing this `SKILL.md`.
 
@@ -31,8 +31,10 @@ Load the matching process from `$SKILLBASE/references/<step>/process.md`:
 | Product requirements / PRD | `create-prd` or `iterate-prd` |
 | Technical design / TDD | `create-tdd` or `iterate-tdd` |
 | Implementation outline | `create-structure-outline` or `iterate-structure-outline` |
+| Implementation plan | `create-plan` or `iterate-plan` |
 | Implement | `implement-outline` |
-| Implementation feedback or fixes | `iterate-implementation` |
+| Implementation feedback, fixes, or pull request review comments | `iterate-implementation` |
+| Pull request | `create-pr` |
 
 Update an existing document by default; create one when needed or requested. When several match, use the newest and name the chosen file.
 
@@ -56,7 +58,7 @@ Workflow document frontmatter includes `repos`, a list of zero or more repositor
 
 Use the phase's handoff instructions and `$SKILLBASE/references/workflow.md` to choose what comes next. Users run each phase in a separate context window by default. When suggesting a next command, include the task directory and chosen flow. Say they can run it here, after compaction, or in a new session.
 
-Use artifact filenames to locate the current phase when asked what's next, then read its document for unfinished work and settled choices. Recognize `prd` or `product-requirements`, `tdd` or `tech-design`, and `structure-outline` or `outline`.
+Use artifact filenames to locate the current phase when asked what's next, then read its document for unfinished work and settled choices. Recognize `prd` or `product-requirements`, `tdd` or `tech-design`, `structure-outline` or `outline`, and `plan`.
 
 ## Use Subagents
 

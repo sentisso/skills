@@ -20,15 +20,17 @@ flowchart TD
     PRD --> Implementation
     TDD --> Outline
     TDD --> Implementation
+    Outline --> Plan[Plan]
     Outline --> Implementation
-    Implementation --> VisualPR[Separate /visual-pr skill]
+    Plan --> Implementation
+    Implementation --> PR[Pull request]
 ```
 
 | Flow | After research | Typical next step | Other choices |
 | --- | --- | --- | --- |
-| Design discussion | Discuss product and technical choices together | Outline, then implementation | Implement directly |
-| PRD | Define the product solution | TDD, then outline and implementation | Outline or implement directly |
-| TDD | Define the technical approach | Outline, then implementation | Implement directly |
+| Design discussion | Discuss product and technical choices together | Outline and plan, then implementation | Implement directly |
+| PRD | Define the product solution | TDD, then outline, plan, and implementation | Outline or implement directly |
+| TDD | Define the technical approach | Outline and plan, then implementation | Implement directly |
 | Research only | Proceed to implementation | Implement from the research | Add design or an outline if useful |
 
 - Design discussion combines product and technical choices in one document. It fits a change with a few clear options.
@@ -36,7 +38,7 @@ flowchart TD
 - TDD goes straight to technical choices. It fits fixes, cleanup, and refactoring where the desired behavior is already clear.
 - Research only answers questions about the current system, then proceeds to implementation with design steps skipped.
 
-The user can start at any step. After research or any design step, they can choose an outline or direct implementation. A PRD can lead directly to an outline or implementation when enough detail is already settled.
+The user can start at any step. After research or any design step, they can choose an outline or direct implementation. A PRD can lead directly to an outline or implementation when enough detail is already settled. An outline can lead to a plan or straight to implementation.
 
 ## Each Phase Has a Clear Job
 
@@ -48,7 +50,9 @@ The user can start at any step. After research or any design step, they can choo
 | PRD | Product problem, success measure, and user-facing solution | The user approves the product solution |
 | TDD | How components interact, then the shape of the code and tests | The user approves system design, then program design |
 | Outline | Ordered phases, each with a testable result, affected files, and checks | The user reviews the scope and phase order |
-| Implementation | Code and tests based on the agreed documents | Checks and user testing confirm the result |
+| Plan | Tasks for each phase with files, tests, and checks | The user spot-checks the tasks |
+| Implementation | Code and tests based on the agreed documents, one commit per phase, with independent phases in parallel worktrees | Checks and user testing confirm the result |
+| Pull request | Pushed branch with decisions, changes, and verification | The user reviews the diff and comments on the pull request |
 
 ## Documents Carry Context Between Sessions
 
@@ -58,7 +62,9 @@ Use a separate context window for each phase by default. Save current decisions,
 /rpi research .agents/artifacts/task-retries; next: PRD then TDD
 /rpi make a PRD .agents/artifacts/task-retries; flow: PRD then TDD
 /rpi make an outline .agents/artifacts/task-retries
+/rpi make a plan .agents/artifacts/task-retries
 /rpi implement .agents/artifacts/task-retries
+/rpi create a PR .agents/artifacts/task-retries
 ```
 
 The user can also continue here or compact before running the next command. Feedback updates the document that owns the choice, either in the current session or through a new `/rpi` invocation:

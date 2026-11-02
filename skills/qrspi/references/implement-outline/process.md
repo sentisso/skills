@@ -22,7 +22,7 @@ Check `git status` and ask about uncommitted changes outside the task directory 
 
 A phase is ready when every phase it depends on is complete. When several phases are ready and their plan **Files** lists share no file, run each in its own git worktree at the same time. Create each worktree from the current commit with `git worktree add -b <task-branch>-phase-<N> ../<repo-name>-worktrees/<task-branch>-phase-<N>`, unless repository instructions name another location.
 
-Run phases with overlapping files, phases without a **Files** list, and every phase when no subagent tool is available one at a time in the current checkout.
+Run these one at a time in the current checkout: phases with overlapping files, phases without a **Files** list, and every phase when no subagent tool is available.
 
 Before the first parallel run, show the user the phases, worktree paths, branches, and merge order, and wait for approval.
 
