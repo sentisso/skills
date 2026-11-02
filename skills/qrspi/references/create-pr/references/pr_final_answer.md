@@ -8,5 +8,5 @@
 Review the diff and leave comments on the pull request. To address them, run this command here, after compaction, or in a new session:
 
 ```text
-<rpi-invocation> address PR comments <pr-url> <task-directory>
+<qrspi-invocation> address PR comments <pr-url> <task-directory>
 ```

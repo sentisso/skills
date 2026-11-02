@@ -6,7 +6,7 @@ Follow these steps in order.
 
 ## 1. Read the Questions and Feedback
 
-Read the selected research-questions document in full, along with any feedback files the user names. Use the document selected by `/rpi` or the path the user supplies.
+Read the selected research-questions document in full, along with any feedback files the user names. Use the document selected by `/qrspi` or the path the user supplies.
 
 If the document is complete and the user supplied no feedback, ask what they want to change. For a partially finished document, continue from its existing scope.
 

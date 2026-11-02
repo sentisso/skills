@@ -9,5 +9,5 @@ You can create a plan to break each phase into tasks, or proceed directly to imp
 Run the selected command here, after compaction, or in a new session:
 
 ```text
-<rpi-invocation> <make a plan | implement> <task-directory>
+<qrspi-invocation> <make a plan | implement> <task-directory>
 ```

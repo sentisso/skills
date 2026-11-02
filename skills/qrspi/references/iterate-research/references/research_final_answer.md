@@ -15,7 +15,7 @@ The next step is `<next-step>`.
 Run this command here, after compaction, or in a new session:
 
 ```text
-<rpi-invocation> <next-step> <task-directory>; flow: <chosen-flow>
+<qrspi-invocation> <next-step> <task-directory>; flow: <chosen-flow>
 ```
 
 You can also ask for an outline or proceed directly to implementation using the saved research.

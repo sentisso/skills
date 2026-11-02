@@ -9,5 +9,5 @@ These questions guide the agent's research in the next phase. The research agent
 To proceed to research, run this command here, after compaction, or in a new session:
 
 ```text
-<rpi-invocation> research <task-directory>; flow: <chosen-flow>
+<qrspi-invocation> research <task-directory>; flow: <chosen-flow>
 ```

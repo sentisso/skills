@@ -6,7 +6,7 @@ Follow these steps in order.
 
 ## 1. Read the Research Scope
 
-Use either a research-questions document or a direct question, such as `/rpi create research for how the electric collections connect to tanstack`. A direct question starts research immediately and produces one document answering that question. Match the depth to the question.
+Use either a research-questions document or a direct question, such as `/qrspi create research for how the electric collections connect to tanstack`. A direct question starts research immediately and produces one document answering that question. Match the depth to the question.
 
 When using a research-questions document, read it in full in the main context before delegating and use it as the whole task context. For a direct request, use the user's question and named sources. Read the current-system source files and documentation those inputs point to. Load the original request and desired-state design documents in later design and implementation sessions. Ask for a research question when neither research input is available.
 

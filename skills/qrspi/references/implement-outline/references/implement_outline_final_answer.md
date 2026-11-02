@@ -15,5 +15,5 @@
 When the change is verified and ready for a pull request, run this command here, after compaction, or in a new session:
 
 ```text
-<rpi-invocation> create a PR <task-directory>
+<qrspi-invocation> create a PR <task-directory>
 ```

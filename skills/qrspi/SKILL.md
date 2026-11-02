@@ -1,5 +1,5 @@
 ---
-name: rpi
+name: qrspi
 description: Only use when the user explicitly invokes this skill by name.
 ---
 
@@ -9,7 +9,7 @@ Help the user research a change, work through its design, plan and implement it,
 
 `$SKILLBASE` means the directory containing this `SKILL.md`.
 
-`<rpi-invocation>` in templates means the host's skill command: `$rpi` in Codex, `/rpi` in Claude Code, or its plugin-qualified name when the host exposes one. Render next commands with that native invocation.
+`<qrspi-invocation>` in templates means the host's skill command: `$qrspi` in Codex, `/qrspi` in Claude Code, or its plugin-qualified name when the host exposes one. Render next commands with that native invocation.
 
 ## Choose the Step
 

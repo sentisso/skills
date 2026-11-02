@@ -13,5 +13,5 @@
 When ready to open a pull request or update its description, run this command here, after compaction, or in a new session:
 
 ```text
-<rpi-invocation> create a PR <task-directory>
+<qrspi-invocation> create a PR <task-directory>
 ```

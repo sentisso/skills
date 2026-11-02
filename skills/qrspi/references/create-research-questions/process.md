@@ -8,7 +8,7 @@ Follow these steps in order.
 
 Read the files and sources the user names in full. Preserve exact paths, package names, repository names, and URLs as context pointers for the research agent.
 
-Use the task directory and chosen flow established by `/rpi`.
+Use the task directory and chosen flow established by `/qrspi`.
 
 ## 2. Check Enough Context to Ask Good Questions
 
