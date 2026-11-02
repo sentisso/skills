@@ -20,7 +20,7 @@ Read `$SKILLBASE/references/iterate-structure-outline/references/structure_outli
 
 ## 4. Rework the Phases
 
-Reorganize the work into independently testable results, crossing relevant module boundaries where useful. Each phase's checks should work with the code completed by that point. Include code shapes, ownership, test changes, and enough explanation to review each result. Rework each phase's dependencies and signatures and types along with the phases.
+Reorganize the work into independently testable results, crossing relevant module boundaries where useful. Each phase's checks should work with the code completed by that point. Include code shapes, ownership, test changes, and enough explanation to review each result. Rework each phase's dependencies, signatures, and types with it.
 
 Apply scope and ordering feedback to the phases and overview together. Incorporate answered questions into the relevant sections. Preserve valid completion markers for work already verified, and identify checks that need another run when scope changes.
 
