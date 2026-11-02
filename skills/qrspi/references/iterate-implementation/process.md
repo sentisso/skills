@@ -6,7 +6,9 @@ Follow these steps in order.
 
 ## 1. Read the Feedback and Workflow Context
 
-Read the available outline, design, and research documents and the user's named sources in full. Read `$SKILLBASE/references/implement-outline/process.md` for document precedence. Read supporting resources as needed.
+Read the available plan, outline, design, and research documents and the user's named sources in full. Read `$SKILLBASE/references/implement-outline/process.md` for document precedence. Read supporting resources as needed.
+
+When the work has a pull request, read its review comments with `gh pr view <number> --comments` and `gh api repos/{owner}/{repo}/pulls/<number>/comments`.
 
 ## 2. Understand the Implemented Work
 
@@ -18,7 +20,7 @@ Reproduce the issue or check the requested change against code and tests. Use re
 
 ## 4. Apply and Verify the Change
 
-Implement the confirmed fix following existing patterns. Add a regression test where appropriate and run the relevant checks. Update affected design or outline sections when the agreed result changes. Keep outline validation markers accurate.
+Implement the confirmed fix following existing patterns. Add a regression test where appropriate and run the relevant checks. Update affected design, outline, or plan sections when the agreed result changes. Keep plan and outline validation markers accurate. When the work has a pull request, commit the fix and push after the user approves.
 
 ## 5. Read the Final-Answer Template and Respond
 
