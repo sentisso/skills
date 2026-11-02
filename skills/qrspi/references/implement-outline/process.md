@@ -56,7 +56,7 @@ Summarize what changed, checks run, and any manual verification needed. For a ph
 
 When a workflow document was updated, offer to open it for review in VS Code, Cursor, or the user's preferred editor or browser.
 
-Each phase lands as one commit, which the pull request step relies on. Put fixes after review in a follow-up commit for that phase. Keep artifact progress in its existing document.
+Each phase lands as its own commit, which the pull request description lists. Put fixes after review in a follow-up commit whose message names the phase. Keep artifact progress in its existing document.
 
 ## 8. Continue the Requested Scope
 

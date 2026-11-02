@@ -29,7 +29,7 @@ Run the interview in the main conversation. Present one decision at a time with 
 
 Keep settled choices in the conversation, with their rationale and the alternatives set aside, until the document is written.
 
-When the user asks for an early handoff, or before the context is compacted mid-interview, write the document now using steps 5 and 6. Record settled choices under **Resolved Design Questions** and the rest under **Design Questions**, so the decisions survive the break.
+When the user asks for an early handoff or pauses the interview with choices still open, write the document now using steps 5 and 6. Record settled choices under **Resolved Design Questions** and the rest under **Design Questions**, so the decisions survive the break.
 
 For visual choices, save a focused HTML mockup or diagram beside the document and provide an ordinary local link. Match the project's visual conventions and use real labels.
 
