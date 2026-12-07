@@ -1,12 +1,10 @@
-[{RELEVANT LINK}]({RELEVANT LINK}) | [{RELEVANT LINK 2}]({RELEVANT LINK 2}) | ...
-
 ## Why the change
 
-{Exactly one or two sentences explaining the problem this PR solves and what becomes possible after it ships.}
+{Exactly 1 to 3 sentences summarizing the problem this PR solves and how. As one human would write to another.}
 
 ## Special things to note
 
-- {List 1-3 reviewer-relevant warnings, migrations, constraints, deliberate omissions, or surprising decisions. Use "None." when there are no special considerations.}
+- {List 1-3 reviewer-relevant warnings, migrations, constraints, deliberate omissions, or surprising decisions with a brief summary why. Use "None." when there are no special considerations.}
 
 ## Change outline
 
@@ -48,4 +46,8 @@
 {Show changed call trees, call stacks, control flow, or data flow.}
 ```
 
-{Tell the story in the order that makes it easiest to understand. It may make sense to show files first, or it may make sense to establish a data structure, SQL table, or API contract first. All views and subheadings are optional. Use only the views that help explain the pr, and name or order them based on the change rather than a fixed template. It should be written as one human would write to another. Use `diff` for a focused change to an existing shape. Show the complete target shape in a language-specific or `text` block when it is new, high-level, or clearer without diff notation.}
+{Tell the story in the order that makes it easiest to understand. It may make sense to show files first, or it may make sense to establish a data structure, SQL table, or API contract first. All views and subheadings are optional. Use only the views that help explain the PR, and name or order them based on the change rather than a fixed template. It should be written as one human would write to another. Use `diff` for a focused change to an existing shape. Show the complete target shape in a language-specific or `text` block when it is new, high-level, or clearer without diff notation.}
+
+## (Optional) Relevant links
+
+- [{RELEVANT LINK}]({RELEVANT LINK})
