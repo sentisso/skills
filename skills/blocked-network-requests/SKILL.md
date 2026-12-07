@@ -58,10 +58,6 @@ Tell the user, then wait for their answer:
     - for one sandbox: `sbx policy allow network --sandbox <sandbox-name> "<host>:<port>"`
     - permanently for the project: add `<host>:<port>` to the `allow` list of the `com.docker.sandbox/network-policy@1` capability in the project's kit or mixin
 
-Example:
-
-> Blocked by the network allow list: `files.pythonhosted.org:443`. `uv sync` downloads the `numpy` wheels from there (`pypi.org`, already allowed, serves only the index). Allow it with `sbx policy allow network "files.pythonhosted.org:443"` or approve the pending request (`sbx policy approval ls`). Tell me once it's allowed and I'll continue.
-
 ## 4. Continue once it is allowed
 
 Wait until the user confirms. Do not probe the host in the meantime. Then rerun the operation that failed; an approval covers only later requests, never the one already rejected. If it is still blocked, go back to step 1 with the new error, since the user may have allowed a different host or port, or an organization policy may override local rules.
