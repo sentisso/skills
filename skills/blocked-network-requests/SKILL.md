@@ -2,7 +2,7 @@
 name: blocked-network-requests
 description: >
     Handles network requests rejected by this environment's outbound allow list.
-    Use whenever a download, package install, git fetch, API call, curl, ssh or database connection fails with a 403 from a proxy, "Approval required for", "Denied because", "CONNECT tunnel failed", connection refused/reset, or a host name that does not resolve.
+    Use whenever a download, package install, git fetch, API call, curl, ssh, SFTP or database connection fails with a proxy 403, "Approval required for", "Denied because", "CONNECT tunnel failed", an immediate connection refusal or reset, or a DNS failure such as ENOTFOUND, getaddrinfo, "Could not resolve host", "No address associated with hostname", "Name or service not known" or "Temporary failure in name resolution". Load it before concluding that a host is internal-only, behind a VPN or unreachable.
 ---
 
 # Blocked network requests
