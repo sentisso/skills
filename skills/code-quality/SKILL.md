@@ -20,6 +20,8 @@ Your own taste is not on the list. Code that follows the codebase's consistent p
 
 When the user asks for a review or a cleanup, fix the code. The user wants correct code, not a list of findings.
 
+In a review or cleanup, read the changed code freely first and fix what you find. Then make a separate pass over the names and comments only, one file at a time, checking every one, including those you introduced. If you did not cover everything, say what you left out.
+
 ## Rules
 
 The rules are enforced whenever their trigger matches, however small the instance. They also show what this team cares about. When code goes against a rule's intent in a case its trigger does not cover, fix that too.
