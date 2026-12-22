@@ -1,0 +1,21 @@
+{
+    "$schema": "https://skills.sh/schemas/skills.sh.schema.json",
+    "notGrouped": "bottom",
+    "groupings": [
+        {
+            "title": "Code quality",
+            "description": "Simpler code and fewer, better comments.",
+            "skills": ["ponytail", "code-comments", "review-code-comments", "code-quality"]
+        },
+        {
+            "title": "Writing",
+            "description": "Pull request descriptions, visual explanations and reply style.",
+            "skills": ["writing-pr-description", "show-me", "adhd-reply-style"]
+        },
+        {
+            "title": "Environment",
+            "description": "Working inside sandboxes with restricted network access.",
+            "skills": ["blocked-network-requests"]
+        }
+    ]
+}
