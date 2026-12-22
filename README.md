@@ -24,10 +24,6 @@ Add `-g` to install for your user instead of the current project.
 - [`show-me`](skills/show-me/SKILL.md) - Explains the current topic with diagrams, code sketches or HTML.
 - [`adhd-reply-style`](skills/adhd-reply-style/SKILL.md) - Reply shape and plain-language rules for a reader with ADHD. Invoke it with `/adhd-reply-style`.
 
-### Design
-
-- [`create-design-md`](skills/create-design-md/SKILL.md) - Documents a project's design system in a `DESIGN.md`.
-
 ### Environment
 
 - [`blocked-network-requests`](skills/blocked-network-requests/SKILL.md) - Handles network requests rejected by a sandbox's outbound allow list.
